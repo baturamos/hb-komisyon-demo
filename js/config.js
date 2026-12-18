@@ -1,20 +1,20 @@
 /**
- * HB Komisyon Platformu - Yapılandırma Dosyası
+ * HepsiKomisyon v2 — Platform Configuration
  *
- * Canlı Supabase bağlantısı için SUPABASE_URL ve SUPABASE_ANON_KEY alanlarını doldurun.
- * Boş bırakıldığında uygulama otomatik olarak localStorage + BroadcastChannel destekli
- * tam senkronize yerel demo modunda çalışır (Admin <-> Vitrin anlık güncellenir).
+ * Leave SUPABASE_URL & SUPABASE_ANON_KEY empty for zero-config localStorage + BroadcastChannel
+ * realtime sync between Storefront (index.html) and Executive Admin Panel (admin.html).
  */
 window.HB_CONFIG = {
   APP_NAME: 'HepsiKomisyon',
   CURRENCY_SYMBOL: '₺',
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
-  STORAGE_KEY: 'hb_komisyon_platform_db_v1',
-  SESSION_KEY_MEMBER: 'hb_komisyon_member_session_v1',
-  SESSION_KEY_ADMIN: 'hb_komisyon_admin_session_v1',
-  BROADCAST_CHANNEL: 'hb_komisyon_realtime_sync_v1',
+  STORAGE_KEY: 'hb_komisyon_platform_db_v2',
+  SESSION_KEY_MEMBER: 'hb_komisyon_member_session_v2',
+  SESSION_KEY_ADMIN: 'hb_komisyon_admin_session_v2',
+  BROADCAST_CHANNEL: 'hb_komisyon_realtime_sync_v2',
   DEFAULT_DAILY_LIMIT: 30,
+  VIP_LEVELS: ['Standart', 'Silver', 'Gold', 'Platinum', 'Diamond'],
   ACCESS_MODES: {
     hybrid: {
       label: 'Hibrit (Bakiye + Özel Atama)',

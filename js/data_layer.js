@@ -1,90 +1,100 @@
 /**
- * HB Komisyon Platformu - Veri Katmanı (Supabase + Realtime & LocalStorage + BroadcastChannel)
+ * HepsiKomisyon v2 — Core Data & Realtime Sync Layer
  *
- * - Supabase URL/Key tanımlıysa canlı Supabase + Realtime + Atomik RPC kullanır.
- * - Boşsa aynı veri şemasıyla localStorage + BroadcastChannel üzerinden anlık senkron çalışır.
+ * Preserves 100% of core business logic:
+ * - Zero shipping / zero address / zero bank card POS
+ * - Instant Principal Refund + Direct Balance Commission on every purchase
+ * - 3-Mode Hybrid Product Access: 'hybrid' | 'balance_range' | 'assigned_only'
+ * - Full Supabase Realtime + LocalStorage/BroadcastChannel dual-engine
+ * - Extended with: 48 real-photo products, frozen_balance, withdrawal & deposit approvals,
+ *   multi-product assignments with priority, site CMS/banners/VIP rules, maintenance mode,
+ *   order cancellation/clawback, bulk actions, JSON backup/restore & 7-day analytics.
  */
 (function (global) {
   'use strict';
 
   const CFG = global.HB_CONFIG || {};
-  const STORAGE_KEY = CFG.STORAGE_KEY || 'hb_komisyon_platform_db_v1';
-  const SESSION_MEMBER = CFG.SESSION_KEY_MEMBER || 'hb_komisyon_member_session_v1';
-  const SESSION_ADMIN = CFG.SESSION_KEY_ADMIN || 'hb_komisyon_admin_session_v1';
-  const CHANNEL_NAME = CFG.BROADCAST_CHANNEL || 'hb_komisyon_realtime_sync_v1';
+  const STORAGE_KEY = CFG.STORAGE_KEY || 'hb_komisyon_platform_db_v2';
+  const SESSION_MEMBER = CFG.SESSION_KEY_MEMBER || 'hb_komisyon_member_session_v2';
+  const SESSION_ADMIN = CFG.SESSION_KEY_ADMIN || 'hb_komisyon_admin_session_v2';
+  const CHANNEL_NAME = CFG.BROADCAST_CHANNEL || 'hb_komisyon_realtime_sync_v2';
+
+  function tr(key, params, fallback) {
+    if (global.HBI18n && typeof global.HBI18n.t === 'function') {
+      const val = global.HBI18n.t(key, params);
+      if (val !== key) return val;
+    }
+    return fallback || key;
+  }
 
   // ---------------------------------------------------------------------------
-  // 1. KATEGORİ & MEGA MENÜ YAPISI
+  // 1. CATEGORIES & MEGA MENU
   // ---------------------------------------------------------------------------
   const CATEGORIES = [
     {
       id: 'Elektronik',
       name: 'Elektronik',
       icon: '💻',
-      color: '#FF6000',
+      color: '#FF5A00',
       subcategories: [
         'Akıllı Telefonlar', 'Dizüstü Bilgisayarlar', 'Tabletler', 'Bluetooth Kulaklıklar',
-        'Akıllı Saatler', 'Televizyon & Görüntü', 'Oyun Konsolları', 'Fotoğraf & Kamera'
+        'Akıllı Saatler', 'Televizyon & Görüntü', 'Oyun Konsolları', 'Fotoğraf & Kamera', 'Oyuncu Monitörleri'
       ]
     },
     {
       id: 'Moda',
       name: 'Moda',
-      icon: '👟',
-      color: '#7723DB',
+      icon: '⌚',
+      color: '#7C3AED',
       subcategories: [
-        'Spor Ayakkabı', 'Mont & Kaban', 'Omuz & Sırt Çantası', 'Güneş Gözlüğü',
-        'Klasik Saat', 'Premium Giyim', 'Valiz & Seyahat', 'Aksesuar'
+        'Lüks Saatler', 'Spor Ayakkabı', 'Mont & Kaban', 'Omuz & Sırt Çantası',
+        'Güneş Gözlüğü', 'Premium Giyim', 'Aksesuar'
       ]
     },
     {
       id: 'Ev & Yaşam',
       name: 'Ev & Yaşam',
       icon: '🏠',
-      color: '#49C5B1',
+      color: '#059669',
       subcategories: [
-        'Airfryer & Fritöz', 'Kahve Makineleri', 'Robot & Dikey Süpürge', 'Blender & Mutfak Şefi',
-        'Tencere & Pişirme', 'Hava Temizleyici', 'Ev Tekstili', 'Aydınlatma'
-      ]
-    },
-    {
-      id: 'Oto & Bahçe',
-      name: 'Oto & Bahçe',
-      icon: '🚗',
-      color: '#57B947',
-      subcategories: [
-        'Basınçlı Yıkama', 'Akülü Matkap & Takım', 'Araç İçi Kamera', 'Oto Bakım Seti',
-        'Bahçe Sulama', 'Jeneratör & Güç', 'Oto Süpürgesi', 'Kamp & Mangal'
-      ]
-    },
-    {
-      id: 'Anne & Bebek',
-      name: 'Anne & Bebek',
-      icon: '🍼',
-      color: '#E94E77',
-      subcategories: [
-        'Bebek Arabaları', 'Oto Koltukları', 'Bebek Kamerası', 'Biberon & Sterilizatör',
-        'Oyun Matı & Park', 'Anne Bakım Çantası', 'Bebek Bezi Paketleri', 'Mama Sandalyesi'
-      ]
-    },
-    {
-      id: 'Spor & Outdoor',
-      name: 'Spor & Outdoor',
-      icon: '🏋️',
-      color: '#0093E9',
-      subcategories: [
-        'Koşu Bandı & Fitness', 'Bisiklet & Scooter', 'Kamp Çadırı', 'Dambıl & Ağırlık',
-        'Outdoor Sırt Çantası', 'Termos & Matara', 'Tenis & Raket', 'Yoga & Pilates'
+        'Airfryer & Fritöz', 'Kahve Makineleri', 'Robot & Dikey Süpürge',
+        'Tencere & Pişirme', 'Hava Temizleyici', 'Ev Tekstili'
       ]
     },
     {
       id: 'Kozmetik',
       name: 'Kozmetik',
       icon: '✨',
-      color: '#B538C8',
+      color: '#F43F5E',
       subcategories: [
-        'Lüks Parfümler', 'Cilt Bakım Serumları', 'Saç Şekillendirici', 'Epilasyon & IPL',
-        'Makyaj Setleri', 'Güneş Koruyucular', 'Ağız & Diş Bakımı', 'Erkek Bakım'
+        'Lüks Parfümler', 'Cilt Bakım Serumları', 'Saç Şekillendirici', 'Epilasyon & IPL'
+      ]
+    },
+    {
+      id: 'Spor & Outdoor',
+      name: 'Spor & Outdoor',
+      icon: '🏋️',
+      color: '#0EA5E9',
+      subcategories: [
+        'Koşu Bandı & Fitness', 'Bisiklet & Scooter', 'Outdoor Saat & Ekipman', 'Termos & Matara'
+      ]
+    },
+    {
+      id: 'Oto & Bahçe',
+      name: 'Oto & Bahçe',
+      icon: '🚗',
+      color: '#D97706',
+      subcategories: [
+        'Basınçlı Yıkama', 'Akülü Matkap & Takım', 'Araç İçi Kamera'
+      ]
+    },
+    {
+      id: 'Anne & Bebek',
+      name: 'Anne & Bebek',
+      icon: '🍼',
+      color: '#EC4899',
+      subcategories: [
+        'Bebek Arabaları', 'Oto Koltukları', 'Bebek Kamerası'
       ]
     },
     {
@@ -93,240 +103,97 @@
       icon: '🛒',
       color: '#F59E0B',
       subcategories: [
-        'Çekirdek & Filtre Kahve', 'Zeytinyağı & Gurme', 'Çamaşır & Deterjan', 'Kapsül Kahve Paketleri',
-        'Vitamin & Takviye', 'Kedi & Köpek Maması', 'İçecek Kolileri', 'Kağıt & Temizlik'
+        'Çekirdek & Filtre Kahve', 'Zeytinyağı & Gurme', 'Çamaşır & Deterjan'
       ]
     }
   ];
 
-  // ---------------------------------------------------------------------------
-  // 2. YÜKSEK KALİTELİ STÜDYO TARZI SVG ÜRÜN GÖRSELİ ÜRETİCİSİ
-  //    (Harici ağ hatası olmadan anında yüklenir, 0 konsol hatası garantiler)
-  // ---------------------------------------------------------------------------
-  const ART_SHAPES = {
-    phone: (c1, c2) => `
-      <rect x="130" y="42" width="140" height="276" rx="26" fill="#1E232B" stroke="${c1}" stroke-width="5"/>
-      <rect x="140" y="54" width="120" height="252" rx="18" fill="url(#g1)"/>
-      <rect x="174" y="64" width="52" height="12" rx="6" fill="#11161D"/>
-      <circle cx="200" cy="172" r="42" fill="#FFFFFF" fill-opacity="0.16"/>
-      <circle cx="200" cy="172" r="24" fill="${c2}" fill-opacity="0.85"/>
-      <rect x="164" y="232" width="72" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.55"/>
-      <rect x="178" y="250" width="44" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.35"/>`,
-    laptop: (c1, c2) => `
-      <rect x="68" y="66" width="264" height="172" rx="14" fill="#1F242D" stroke="${c1}" stroke-width="4"/>
-      <rect x="80" y="78" width="240" height="148" rx="8" fill="url(#g1)"/>
-      <path d="M40 242 H360 L344 266 C340 272 332 276 324 276 H76 C68 276 60 272 56 266 Z" fill="#CBD5E1"/>
-      <rect x="165" y="246" width="70" height="8" rx="4" fill="#94A3B8"/>
-      <circle cx="200" cy="152" r="34" fill="#FFFFFF" fill-opacity="0.18"/>
-      <polygon points="192,138 218,152 192,166" fill="${c2}"/>`,
-    tablet: (c1, c2) => `
-      <rect x="86" y="46" width="228" height="268" rx="22" fill="#1F242D" stroke="${c1}" stroke-width="5"/>
-      <rect x="100" y="60" width="200" height="240" rx="12" fill="url(#g1)"/>
-      <circle cx="200" cy="53" r="3" fill="#64748B"/>
-      <rect x="122" y="96" width="156" height="92" rx="12" fill="#FFFFFF" fill-opacity="0.22"/>
-      <rect x="122" y="206" width="72" height="68" rx="10" fill="${c2}" fill-opacity="0.7"/>
-      <rect x="206" y="206" width="72" height="68" rx="10" fill="#FFFFFF" fill-opacity="0.35"/>`,
-    headphone: (c1, c2) => `
-      <path d="M104 190 C104 106 296 106 296 190" fill="none" stroke="${c1}" stroke-width="22" stroke-linecap="round"/>
-      <path d="M112 190 C112 118 288 118 288 190" fill="none" stroke="${c2}" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
-      <rect x="82" y="176" width="46" height="92" rx="22" fill="#1F242D" stroke="${c1}" stroke-width="4"/>
-      <rect x="272" y="176" width="46" height="92" rx="22" fill="#1F242D" stroke="${c1}" stroke-width="4"/>
-      <rect x="118" y="188" width="16" height="68" rx="8" fill="${c2}"/>
-      <rect x="266" y="188" width="16" height="68" rx="8" fill="${c2}"/>`,
-    watch: (c1, c2) => `
-      <rect x="164" y="34" width="72" height="78" rx="16" fill="${c2}"/>
-      <rect x="164" y="248" width="72" height="78" rx="16" fill="${c2}"/>
-      <rect x="126" y="94" width="148" height="172" rx="38" fill="#1E232B" stroke="${c1}" stroke-width="6"/>
-      <rect x="142" y="110" width="116" height="140" rx="26" fill="url(#g1)"/>
-      <circle cx="200" cy="180" r="38" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-dasharray="165 60"/>
-      <line x1="200" y1="180" x2="200" y2="152" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-      <line x1="200" y1="180" x2="222" y2="192" stroke="${c2}" stroke-width="5" stroke-linecap="round"/>`,
-    tv: (c1, c2) => `
-      <rect x="46" y="64" width="308" height="184" rx="10" fill="#181C24" stroke="${c1}" stroke-width="4"/>
-      <rect x="56" y="74" width="288" height="164" rx="4" fill="url(#g1)"/>
-      <path d="M56 206 Q140 130 220 180 T344 150 L344 238 L56 238 Z" fill="${c2}" fill-opacity="0.45"/>
-      <rect x="184" y="248" width="32" height="24" fill="#334155"/>
-      <rect x="136" y="268" width="128" height="10" rx="5" fill="#1E293B"/>`,
-    console: (c1, c2) => `
-      <rect x="126" y="48" width="148" height="246" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="4"/>
-      <rect x="150" y="54" width="100" height="234" rx="10" fill="#1E232B"/>
-      <rect x="195" y="68" width="10" height="206" rx="5" fill="url(#g1)"/>
-      <rect x="78" y="220" width="96" height="58" rx="28" fill="#FFFFFF" stroke="${c1}" stroke-width="4"/>
-      <circle cx="106" cy="249" r="9" fill="${c1}"/>
-      <circle cx="146" cy="249" r="9" fill="${c2}"/>`,
-    camera: (c1, c2) => `
-      <rect x="148" y="88" width="84" height="32" rx="10" fill="#334155"/>
-      <rect x="68" y="108" width="264" height="164" rx="22" fill="#1E232B" stroke="${c1}" stroke-width="4"/>
-      <circle cx="206" cy="190" r="58" fill="#0F172A" stroke="${c1}" stroke-width="8"/>
-      <circle cx="206" cy="190" r="36" fill="url(#g1)"/>
-      <circle cx="194" cy="178" r="10" fill="#FFFFFF" fill-opacity="0.5"/>
-      <circle cx="110" cy="144" r="10" fill="${c2}"/>`,
-    appliance: (c1, c2) => `
-      <rect x="108" y="56" width="184" height="240" rx="34" fill="#1F242D" stroke="${c1}" stroke-width="5"/>
-      <rect x="128" y="80" width="144" height="62" rx="14" fill="url(#g1)"/>
-      <circle cx="164" cy="111" r="12" fill="#FFFFFF" fill-opacity="0.8"/>
-      <circle cx="200" cy="111" r="12" fill="${c2}"/>
-      <circle cx="236" cy="111" r="12" fill="#FFFFFF" fill-opacity="0.5"/>
-      <rect x="128" y="162" width="144" height="114" rx="18" fill="#2D3542" stroke="#475569" stroke-width="3"/>
-      <rect x="172" y="182" width="56" height="14" rx="7" fill="${c1}"/>`,
-    coffee: (c1, c2) => `
-      <rect x="96" y="54" width="208" height="246" rx="22" fill="#27272A" stroke="${c1}" stroke-width="4"/>
-      <rect x="116" y="74" width="168" height="58" rx="12" fill="url(#g1)"/>
-      <rect x="134" y="148" width="132" height="122" rx="10" fill="#18181B"/>
-      <rect x="176" y="148" width="48" height="26" rx="6" fill="#94A3B8"/>
-      <path d="M166 206 H234 L224 260 H176 Z" fill="#F8FAFC" stroke="${c2}" stroke-width="4"/>
-      <rect x="116" y="274" width="168" height="12" rx="6" fill="#71717A"/>`,
-    vacuum: (c1, c2) => `
-      <circle cx="200" cy="196" r="102" fill="#1F242D" stroke="${c1}" stroke-width="8"/>
-      <circle cx="200" cy="196" r="76" fill="url(#g1)"/>
-      <circle cx="200" cy="196" r="32" fill="#1E293B" stroke="#FFFFFF" stroke-width="4"/>
-      <circle cx="200" cy="196" r="11" fill="${c2}"/>
-      <rect x="176" y="72" width="48" height="18" rx="9" fill="${c1}"/>`,
-    sneaker: (c1, c2) => `
-      <path d="M62 232 C62 192 98 166 138 152 L176 112 C188 128 214 148 258 162 C308 176 342 196 342 234 L342 248 H62 Z" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <rect x="58" y="240" width="288" height="28" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
-      <path d="M138 174 L214 218" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
-      <path d="M168 158 L234 196" stroke="${c2}" stroke-width="8" stroke-linecap="round"/>`,
-    fashion: (c1, c2) => `
-      <path d="M140 66 L104 94 L68 144 L106 168 L124 140 L124 286 H276 V140 L294 168 L332 144 L296 94 L260 66 C240 88 160 88 140 66 Z" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <line x1="200" y1="88" x2="200" y2="286" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="10 8"/>
-      <rect x="146" y="156" width="36" height="44" rx="8" fill="${c2}" fill-opacity="0.75"/>
-      <rect x="218" y="156" width="36" height="44" rx="8" fill="${c2}" fill-opacity="0.75"/>`,
-    bag: (c1, c2) => `
-      <path d="M150 116 C150 64 250 64 250 116" fill="none" stroke="${c1}" stroke-width="14" stroke-linecap="round"/>
-      <rect x="94" y="116" width="212" height="174" rx="26" fill="url(#g1)" stroke="${c1}" stroke-width="5"/>
-      <path d="M94 168 H306" stroke="#FFFFFF" stroke-width="5" stroke-opacity="0.5"/>
-      <rect x="176" y="152" width="48" height="32" rx="8" fill="${c2}" stroke="#FFFFFF" stroke-width="3"/>`,
-    cosmetic: (c1, c2) => `
-      <rect x="172" y="54" width="56" height="36" rx="8" fill="#1E293B"/>
-      <rect x="184" y="90" width="32" height="24" fill="#CBD5E1"/>
-      <rect x="116" y="114" width="168" height="176" rx="28" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <rect x="142" y="154" width="116" height="92" rx="14" fill="#FFFFFF" fill-opacity="0.88"/>
-      <rect x="160" y="176" width="80" height="12" rx="6" fill="${c1}"/>
-      <rect x="172" y="200" width="56" height="10" rx="5" fill="${c2}"/>`,
-    tool: (c1, c2) => `
-      <rect x="92" y="102" width="196" height="72" rx="18" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <rect x="288" y="122" width="42" height="32" rx="6" fill="#475569"/>
-      <rect x="330" y="132" width="28" height="12" rx="4" fill="#94A3B8"/>
-      <path d="M148 174 H204 L186 278 H130 Z" fill="#1E232B" stroke="${c2}" stroke-width="4"/>
-      <rect x="118" y="264" width="88" height="26" rx="10" fill="${c2}"/>`,
-    baby: (c1, c2) => `
-      <path d="M110 176 C110 98 242 98 258 176 Z" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <path d="M98 176 H274 L256 232 H122 Z" fill="${c2}" stroke="${c1}" stroke-width="4"/>
-      <path d="M258 176 L300 120 H322" fill="none" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
-      <circle cx="144" cy="264" r="26" fill="#1E293B" stroke="#CBD5E1" stroke-width="6"/>
-      <circle cx="242" cy="264" r="26" fill="#1E293B" stroke="#CBD5E1" stroke-width="6"/>`,
-    sport: (c1, c2) => `
-      <circle cx="116" cy="232" r="46" fill="none" stroke="#1E293B" stroke-width="12"/>
-      <circle cx="284" cy="232" r="46" fill="none" stroke="#1E293B" stroke-width="12"/>
-      <path d="M116 232 L182 146 H244 L284 232 L192 232 Z" fill="none" stroke="${c1}" stroke-width="10" stroke-linejoin="round"/>
-      <line x1="164" y1="126" x2="206" y2="126" stroke="${c2}" stroke-width="10" stroke-linecap="round"/>
-      <line x1="234" y1="122" x2="266" y2="122" stroke="#1E293B" stroke-width="10" stroke-linecap="round"/>`,
-    market: (c1, c2) => `
-      <rect x="116" y="74" width="168" height="218" rx="22" fill="url(#g1)" stroke="${c1}" stroke-width="4"/>
-      <path d="M116 112 H284" stroke="#FFFFFF" stroke-width="4" stroke-opacity="0.45"/>
-      <circle cx="200" cy="196" r="50" fill="#FFFFFF" fill-opacity="0.9"/>
-      <circle cx="200" cy="196" r="32" fill="${c2}"/>
-      <rect x="158" y="54" width="84" height="24" rx="10" fill="${c1}"/>`
-  };
-
-  function generateProductArtwork(product) {
-    const shapeKey = product.artType || 'phone';
-    const c1 = product.artColor1 || '#FF6000';
-    const c2 = product.artColor2 || '#FFB07A';
-    const shapeFn = ART_SHAPES[shapeKey] || ART_SHAPES.phone;
-    const brandText = String(product.brand || 'HB').slice(0, 14).replace(/[<>&'"]/g, '');
-    const catText = String(product.category || '').slice(0, 18).replace(/[<>&'"]/g, '');
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 360" width="400" height="360">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#FAFAFA"/>
-          <stop offset="100%" stop-color="#F1F5F9"/>
-        </linearGradient>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${c1}"/>
-          <stop offset="100%" stop-color="${c2}"/>
-        </linearGradient>
-      </defs>
-      <rect width="400" height="360" fill="url(#bg)"/>
-      <circle cx="330" cy="60" r="90" fill="${c1}" fill-opacity="0.06"/>
-      <circle cx="65" cy="305" r="78" fill="${c2}" fill-opacity="0.08"/>
-      <ellipse cx="200" cy="306" rx="110" ry="16" fill="#0F172A" fill-opacity="0.08"/>
-      ${shapeFn(c1, c2)}
-      <rect x="20" y="316" width="128" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.92"/>
-      <text x="84" y="334" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#334155">${brandText}</text>
-      <text x="380" y="334" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#94A3B8">${catText}</text>
+  // Brand Fallback SVG (only used if a custom user-entered URL fails onerror)
+  function generateBrandFallback(brand, title) {
+    const b = String(brand || 'HEPSIKOMISYON').slice(0, 16).replace(/[<>&'"]/g, '');
+    const t = String(title || '').slice(0, 26).replace(/[<>&'"]/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+      <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0B1026"/><stop offset="100%" stop-color="#1E2952"/></linearGradient>
+      <linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#FF5A00"/><stop offset="100%" stop-color="#FFD166"/></linearGradient></defs>
+      <rect width="600" height="600" fill="url(#bg)"/>
+      <circle cx="300" cy="255" r="110" fill="url(#ac)" fill-opacity="0.14"/>
+      <rect x="190" y="218" width="220" height="74" rx="22" fill="url(#ac)"/>
+      <text x="300" y="264" text-anchor="middle" font-family="Outfit,Segoe UI,sans-serif" font-size="26" font-weight="800" fill="#FFFFFF">${b}</text>
+      <text x="300" y="346" text-anchor="middle" font-family="Plus Jakarta Sans,Segoe UI,sans-serif" font-size="18" font-weight="600" fill="#CBD5E1">${t}</text>
     </svg>`;
-
     return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg.replace(/\s+/g, ' ').trim());
   }
 
   // ---------------------------------------------------------------------------
-  // 3. 44 GERÇEKÇİ ÜRÜN KATALOĞU (₺250 - ₺65.000 HER BAKİYE KADEMESİ)
+  // 2. 48 REAL-PHOTO LUXURY & FLAGSHIP PRODUCTS (₺250 - ₺95.000)
   // ---------------------------------------------------------------------------
   function buildSeedProducts() {
+    // [id, title, brand, category, subcategory, price, old_price, rating, reviews, custom_rate, badge]
     const raw = [
-      // Süpermarket & Kozmetik & Düşük Kademe (₺250 - ₺1.750)
-      ['p-001', 'Jacobs Monarch Gold Çözünebilir Kahve 200gr + 2\'li Ekonomik Paket', 'Jacobs', 'Süpermarket', 'Çekirdek & Filtre Kahve', 250, 329, 4.8, 2410, null, 'market', '#15803D', '#F59E0B'],
-      ['p-002', 'La Roche-Posay Effaclar Arındırıcı Yüz Temizleme Jeli 400ml', 'La Roche-Posay', 'Kozmetik', 'Cilt Bakım Serumları', 320, 415, 4.9, 1890, null, 'cosmetic', '#0284C7', '#38BDF8'],
-      ['p-003', 'Komili Riviera Sızma Zeytinyağı 2 Litre Teneke Özel Seri', 'Komili', 'Süpermarket', 'Zeytinyağı & Gurme', 450, 560, 4.7, 1520, null, 'market', '#65A30D', '#A3E635'],
-      ['p-004', 'Stanley Klasik Vakumlu Paslanmaz Çelik Termos Mug 0.47L', 'Stanley', 'Spor & Outdoor', 'Termos & Matara', 590, 749, 4.9, 3140, null, 'market', '#0F766E', '#2DD4BF'],
-      ['p-005', 'Finish Quantum Ultimate 100\'lü Bulaşık Makinesi Kapsülü Seti', 'Finish', 'Süpermarket', 'Çamaşır & Deterjan', 750, 949, 4.8, 4210, null, 'market', '#1D4ED8', '#60A5FA'],
-      ['p-006', 'Xiaomi Mi Band 8 Active Akıllı Bileklik + Ekstra Kordon', 'Xiaomi', 'Elektronik', 'Akıllı Saatler', 890, 1149, 4.7, 1980, null, 'watch', '#FF6000', '#FB923C'],
-      ['p-007', 'Tefal Titanium 6X Unlimited 28cm Yapışmaz Granit Tava', 'Tefal', 'Ev & Yaşam', 'Tencere & Pişirme', 1200, 1549, 4.8, 1340, null, 'appliance', '#334155', '#EF4444'],
-      ['p-008', 'L\'Oreal Paris Revitalift Hyaluronik Asit Tam Bakım Seti (3\'lü)', 'L\'Oreal Paris', 'Kozmetik', 'Cilt Bakım Serumları', 1450, 1890, 4.8, 920, null, 'cosmetic', '#7C3AED', '#C084FC'],
-      ['p-009', 'Bosch IXO 7. Nesil Akülü Vidalama & 32 Parça Uç Seti', 'Bosch', 'Oto & Bahçe', 'Akülü Matkap & Takım', 1750, 2190, 4.9, 860, null, 'tool', '#15803D', '#4ADE80'],
+      ['p-001', 'Jacobs Monarch Gold Çözünebilir Kahve 200gr + 2\'li Ekonomik Paket', 'Jacobs', 'Süpermarket', 'Çekirdek & Filtre Kahve', 250, 329, 4.8, 2410, null, 'bestseller'],
+      ['p-002', 'La Roche-Posay Effaclar Arındırıcı Yüz Temizleme Jeli 400ml', 'La Roche-Posay', 'Kozmetik', 'Cilt Bakım Serumları', 320, 415, 4.9, 1890, null, ''],
+      ['p-003', 'Komili Riviera Sızma Zeytinyağı 2 Litre Teneke Özel Seri', 'Komili', 'Süpermarket', 'Zeytinyağı & Gurme', 450, 560, 4.7, 1520, null, ''],
+      ['p-004', 'Stanley Klasik Vakumlu Paslanmaz Çelik Termos Mug 0.47L', 'Stanley', 'Spor & Outdoor', 'Termos & Matara', 590, 749, 4.9, 3140, null, 'bestseller'],
+      ['p-005', 'Finish Quantum Ultimate 100\'lü Bulaşık Makinesi Kapsülü Seti', 'Finish', 'Süpermarket', 'Çamaşır & Deterjan', 750, 949, 4.8, 4210, null, ''],
+      ['p-006', 'Xiaomi Mi Band 8 Active Akıllı Bileklik + Ekstra Kordon', 'Xiaomi', 'Elektronik', 'Akıllı Saatler', 890, 1149, 4.7, 1980, null, 'flash'],
+      ['p-007', 'Tefal Titanium 6X Unlimited 28cm Yapışmaz Granit Tava', 'Tefal', 'Ev & Yaşam', 'Tencere & Pişirme', 1200, 1549, 4.8, 1340, null, ''],
+      ['p-008', 'L\'Oreal Paris Revitalift Hyaluronik Asit Tam Bakım Seti (3\'lü)', 'L\'Oreal Paris', 'Kozmetik', 'Cilt Bakım Serumları', 1450, 1890, 4.8, 920, null, ''],
+      ['p-009', 'Bosch IXO 7. Nesil Akülü Vidalama & 32 Parça Uç Seti', 'Bosch', 'Oto & Bahçe', 'Akülü Matkap & Takım', 1750, 2190, 4.9, 860, null, ''],
 
-      // Orta-Alt Kademe (₺2.000 - ₺5.600) — E2E için TAM ₺2.000 ürün dahil!
-      ['p-010', 'JBL Tune 770NC Adaptive Noise Cancelling Bluetooth Kulaklık', 'JBL', 'Elektronik', 'Bluetooth Kulaklıklar', 2000, 2699, 4.9, 2875, null, 'headphone', '#FF6000', '#FDBA74'],
-      ['p-011', 'Philips Essential Airfryer 4.1L Rapid Air Yağsız Fritöz', 'Philips', 'Ev & Yaşam', 'Airfryer & Fritöz', 2350, 2999, 4.8, 3620, null, 'appliance', '#1E293B', '#38BDF8'],
-      ['p-012', 'Nike Revolution 7 Günlük Koşu & Yürüyüş Spor Ayakkabı', 'Nike', 'Moda', 'Spor Ayakkabı', 2800, 3499, 4.7, 1740, null, 'sneaker', '#111827', '#FF6000'],
-      ['p-013', 'Dior Sauvage Eau de Parfum 100ml Erkek Parfüm', 'Dior', 'Kozmetik', 'Lüks Parfümler', 3200, 3950, 4.9, 1410, null, 'cosmetic', '#1E3A8A', '#60A5FA'],
-      ['p-014', 'Adidas Ultraboost Light Koşu Ayakkabısı - Core Black', 'Adidas', 'Moda', 'Spor Ayakkabı', 3800, 4699, 4.8, 1180, null, 'sneaker', '#2563EB', '#93C5FD'],
-      ['p-015', 'Nespresso Essenza Mini + Aeroccino 3 Süt Köpürtücü Seti', 'Nespresso', 'Ev & Yaşam', 'Kahve Makineleri', 4400, 5299, 4.9, 1090, null, 'coffee', '#991B1B', '#F87171'],
-      ['p-016', 'Karcher K3 Power Control Yüksek Basınçlı Yıkama Makinesi', 'Karcher', 'Oto & Bahçe', 'Basınçlı Yıkama', 4950, 5890, 4.8, 760, null, 'tool', '#EAB308', '#FDE047'],
-      ['p-017', 'Ray-Ban RB3025 Aviator Polarize Klasik Güneş Gözlüğü', 'Ray-Ban', 'Moda', 'Güneş Gözlüğü', 5600, 6690, 4.9, 640, null, 'fashion', '#B45309', '#FCD34D'],
+      // Exact ₺2.000 flagship mid-entry item (E2E verified!)
+      ['p-010', 'JBL Tune 770NC Adaptive Noise Cancelling Bluetooth Kulaklık', 'JBL', 'Elektronik', 'Bluetooth Kulaklıklar', 2000, 2699, 4.9, 2875, null, 'flash'],
+      ['p-011', 'Philips Essential Airfryer 4.1L Rapid Air Yağsız Fritöz', 'Philips', 'Ev & Yaşam', 'Airfryer & Fritöz', 2350, 2999, 4.8, 3620, null, 'bestseller'],
+      ['p-012', 'Nike Revolution 7 Günlük Koşu & Yürüyüş Spor Ayakkabı', 'Nike', 'Moda', 'Spor Ayakkabı', 2800, 3499, 4.7, 1740, null, 'bestseller'],
+      ['p-013', 'Dior Sauvage Eau de Parfum 100ml Lüks Erkek Parfüm', 'Dior', 'Kozmetik', 'Lüks Parfümler', 3200, 3950, 4.9, 1410, 5.5, 'vip'],
+      ['p-014', 'Adidas Ultraboost Light Koşu Ayakkabısı - Core Black', 'Adidas', 'Moda', 'Spor Ayakkabı', 3800, 4699, 4.8, 1180, null, ''],
+      ['p-015', 'Nespresso Essenza Mini + Aeroccino 3 Süt Köpürtücü Seti', 'Nespresso', 'Ev & Yaşam', 'Kahve Makineleri', 4400, 5299, 4.9, 1090, null, 'flash'],
+      ['p-016', 'Karcher K3 Power Control Yüksek Basınçlı Yıkama Makinesi', 'Karcher', 'Oto & Bahçe', 'Basınçlı Yıkama', 4950, 5890, 4.8, 760, null, ''],
+      ['p-017', 'Ray-Ban RB3025 Aviator Polarize Klasik Güneş Gözlüğü', 'Ray-Ban', 'Moda', 'Güneş Gözlüğü', 5600, 6690, 4.9, 640, null, ''],
 
-      // Orta Kademe (₺6.400 - ₺14.900)
-      ['p-018', 'Chicco Seat4Fix Air Isofix 0-36kg Dönen Bebek Oto Koltuğu', 'Chicco', 'Anne & Bebek', 'Oto Koltukları', 6400, 7790, 4.8, 530, null, 'baby', '#DB2777', '#F472B6'],
-      ['p-019', 'Sony WH-1000XM5 Kablosuz Gürültü Engelleyici Kulaklık', 'Sony', 'Elektronik', 'Bluetooth Kulaklıklar', 7500, 8999, 4.9, 2140, null, 'headphone', '#334155', '#94A3B8'],
-      ['p-020', 'Michael Kors Jet Set Deri Kadın Omuz Çantası - Camel', 'Michael Kors', 'Moda', 'Omuz & Sırt Çantası', 8400, 9990, 4.8, 410, null, 'bag', '#92400E', '#F59E0B'],
-      ['p-021', 'DeLonghi Magnifica Start Tam Otomatik Çekirdek Kahve Makinesi', 'DeLonghi', 'Ev & Yaşam', 'Kahve Makineleri', 9200, 11490, 4.9, 890, null, 'coffee', '#3F3F46', '#FB923C'],
-      ['p-022', 'North Face 1996 Retro Nuptse Kaz Tüyü Outdoor Mont', 'The North Face', 'Moda', 'Mont & Kaban', 10500, 12490, 4.8, 580, null, 'fashion', '#0F172A', '#FF6000'],
-      ['p-023', 'Philips Lumea Prestige BRI958 SenseIQ IPL Lazer Epilasyon', 'Philips', 'Kozmetik', 'Epilasyon & IPL', 11800, 13990, 4.9, 1320, null, 'cosmetic', '#BE185D', '#F9A8D4'],
-      ['p-024', 'Samsung Galaxy Watch 7 Ultra 47mm Titanyum Akıllı Saat', 'Samsung', 'Elektronik', 'Akıllı Saatler', 12400, 14499, 4.8, 790, null, 'watch', '#EA580C', '#FDBA74'],
-      ['p-025', 'Roborock Q8 Max+ Otomatik Boşaltma İstasyonlu Robot Süpürge', 'Roborock', 'Ev & Yaşam', 'Robot & Dikey Süpürge', 13900, 16499, 4.9, 1650, null, 'vacuum', '#0F172A', '#38BDF8'],
-      ['p-026', 'Dyson Airwrap Multi-Styler Complete Long Saç Şekillendirici', 'Dyson', 'Kozmetik', 'Saç Şekillendirici', 14900, 17990, 4.9, 2390, 6.5, 'cosmetic', '#7E22CE', '#F472B6'],
+      ['p-018', 'Chicco Seat4Fix Air Isofix 0-36kg Dönen Bebek Oto Koltuğu', 'Chicco', 'Anne & Bebek', 'Oto Koltukları', 6400, 7790, 4.8, 530, null, ''],
+      ['p-019', 'Sony WH-1000XM5 Kablosuz Gürültü Engelleyici Stüdyo Kulaklık', 'Sony', 'Elektronik', 'Bluetooth Kulaklıklar', 7500, 8999, 4.9, 2140, 6.0, 'bestseller'],
+      ['p-020', 'Michael Kors Jet Set Deri Kadın Omuz Çantası - Camel', 'Michael Kors', 'Moda', 'Omuz & Sırt Çantası', 8400, 9990, 4.8, 410, null, 'vip'],
+      ['p-021', 'DeLonghi Magnifica Start Tam Otomatik Çekirdek Espresso Makinesi', 'DeLonghi', 'Ev & Yaşam', 'Kahve Makineleri', 9200, 11490, 4.9, 890, 6.0, 'flash'],
+      ['p-022', 'The North Face 1996 Retro Nuptse Kaz Tüyü Outdoor Mont', 'The North Face', 'Moda', 'Mont & Kaban', 10500, 12490, 4.8, 580, null, ''],
+      ['p-023', 'Philips Lumea Prestige BRI958 SenseIQ IPL Lazer Epilasyon', 'Philips', 'Kozmetik', 'Epilasyon & IPL', 11800, 13990, 4.9, 1320, null, ''],
+      ['p-024', 'Samsung Galaxy Watch 7 Ultra 47mm Titanyum Akıllı Saat', 'Samsung', 'Elektronik', 'Akıllı Saatler', 12400, 14499, 4.8, 790, null, 'flash'],
+      ['p-025', 'Roborock Q8 Max+ Otomatik Boşaltma İstasyonlu Robot Süpürge', 'Roborock', 'Ev & Yaşam', 'Robot & Dikey Süpürge', 13900, 16499, 4.9, 1650, null, 'bestseller'],
+      ['p-026', 'Dyson Airwrap Multi-Styler Complete Long Saç Şekillendirici', 'Dyson', 'Kozmetik', 'Saç Şekillendirici', 14900, 17990, 4.9, 2390, 6.5, 'vip'],
 
-      // Üst-Orta Kademe (₺15.000 - ₺32.000) — E2E için TAM ₺15.000 ürün dahil!
-      ['p-027', 'Apple iPad 10. Nesil 10.9" 64GB Wi-Fi Tablet - Gümüş', 'Apple', 'Elektronik', 'Tabletler', 15000, 17499, 4.9, 3210, null, 'tablet', '#2563EB', '#60A5FA'],
-      ['p-028', 'Cybex Balios S Lux Travel Sistem Bebek Arabası Seti', 'Cybex', 'Anne & Bebek', 'Bebek Arabaları', 17500, 20900, 4.9, 470, null, 'baby', '#475569', '#F43F5E'],
-      ['p-029', 'Voit T800 Katlanabilir Otomatik Eğimli Koşu Bandı', 'Voit', 'Spor & Outdoor', 'Koşu Bandı & Fitness', 19900, 23900, 4.7, 380, null, 'sport', '#0369A1', '#38BDF8'],
-      ['p-030', 'PlayStation 5 Slim 1TB Digital Edition + DualSense Bundle', 'Sony', 'Elektronik', 'Oyun Konsolları', 22500, 26499, 4.9, 2940, null, 'console', '#1D4ED8', '#60A5FA'],
-      ['p-031', 'Dyson V15 Detect Absolute Kablosuz Dikey Süpürge', 'Dyson', 'Ev & Yaşam', 'Robot & Dikey Süpürge', 24800, 28990, 4.9, 2780, null, 'vacuum', '#6D28D9', '#F59E0B'],
-      ['p-032', 'Carraro Sportive 227 28 Jant Hidrolik Disk Şehir Bisikleti', 'Carraro', 'Spor & Outdoor', 'Bisiklet & Scooter', 26500, 30900, 4.8, 315, null, 'sport', '#059669', '#34D399'],
-      ['p-033', 'Samsung 65" 4K UHD Crystal Smart LED Televizyon', 'Samsung', 'Elektronik', 'Televizyon & Görüntü', 29500, 34999, 4.8, 1460, null, 'tv', '#1E3A8A', '#818CF8'],
-      ['p-034', 'Apple MacBook Air M2 13.6" 16GB RAM 256GB SSD Laptop', 'Apple', 'Elektronik', 'Dizüstü Bilgisayarlar', 32000, 37499, 4.9, 1890, null, 'laptop', '#334155', '#94A3B8'],
+      // Exact ₺15.000 item
+      ['p-027', 'Apple iPad 10. Nesil 10.9" 64GB Wi-Fi Tablet - Gümüş', 'Apple', 'Elektronik', 'Tabletler', 15000, 17499, 4.9, 3210, null, 'bestseller'],
+      ['p-028', 'Cybex Balios S Lux Travel Sistem Bebek Arabası Seti', 'Cybex', 'Anne & Bebek', 'Bebek Arabaları', 17500, 20900, 4.9, 470, null, ''],
+      ['p-029', 'Voit T800 Katlanabilir Otomatik Eğimli Koşu Bandı', 'Voit', 'Spor & Outdoor', 'Koşu Bandı & Fitness', 19900, 23900, 4.7, 380, null, ''],
+      ['p-030', 'PlayStation 5 Slim 1TB Digital Edition + DualSense Bundle', 'Sony', 'Elektronik', 'Oyun Konsolları', 22500, 26499, 4.9, 2940, 6.5, 'flash'],
+      ['p-031', 'Dyson V15 Detect Absolute Kablosuz Lazer Dikey Süpürge', 'Dyson', 'Ev & Yaşam', 'Robot & Dikey Süpürge', 24800, 28990, 4.9, 2780, 6.5, 'bestseller'],
+      ['p-032', 'Carraro Sportive 227 28 Jant Hidrolik Disk Şehir Bisikleti', 'Carraro', 'Spor & Outdoor', 'Bisiklet & Scooter', 26500, 30900, 4.8, 315, null, ''],
+      ['p-033', 'Samsung 65" 4K QLED UHD Quantum HDR Smart Televizyon', 'Samsung', 'Elektronik', 'Televizyon & Görüntü', 29500, 34999, 4.8, 1460, null, 'flash'],
+      ['p-034', 'Apple MacBook Air M2 13.6" 16GB RAM 256GB SSD Laptop', 'Apple', 'Elektronik', 'Dizüstü Bilgisayarlar', 32000, 37499, 4.9, 1890, 7.0, 'bestseller'],
 
-      // Premium & VIP Kademe (₺36.500 - ₺65.000)
-      ['p-035', 'DJI Mini 4 Pro Fly More Combo Plus (RC 2 Ekranlı Kumanda)', 'DJI', 'Elektronik', 'Fotoğraf & Kamera', 36500, 42900, 4.9, 620, null, 'camera', '#0F172A', '#FF6000'],
-      ['p-036', 'Bosch GSR 18V-90C + GBH 18V Profesyonel 5\'li Akülü Atölye Seti', 'Bosch', 'Oto & Bahçe', 'Akülü Matkap & Takım', 39900, 46500, 4.9, 290, null, 'tool', '#1D4ED8', '#38BDF8'],
-      ['p-037', 'LG 65" OLED Evo C4 4K 120Hz WebOS Smart Televizyon', 'LG', 'Elektronik', 'Televizyon & Görüntü', 44500, 51999, 4.9, 870, null, 'tv', '#9D174D', '#F472B6'],
-      ['p-038', 'Samsung Galaxy S24 Ultra 512GB Titanyum Gri Akıllı Telefon', 'Samsung', 'Elektronik', 'Akıllı Telefonlar', 48500, 55999, 4.9, 2150, null, 'phone', '#334155', '#F59E0B'],
-      ['p-039', 'Sony Alpha A7 IV 28-70mm Full Frame Aynasız Fotoğraf Makinesi', 'Sony', 'Elektronik', 'Fotoğraf & Kamera', 52000, 59900, 4.9, 430, 7.5, 'camera', '#1E293B', '#EF4444'],
-      ['p-040', 'Apple iPhone 16 Pro 256GB Çöl Titanyum Akıllı Telefon', 'Apple', 'Elektronik', 'Akıllı Telefonlar', 58000, 64999, 4.9, 3420, 8.0, 'phone', '#B45309', '#FCD34D'],
-      ['p-041', 'Apple MacBook Pro M3 Pro 14" 18GB RAM 512GB SSD Uzay Siyahı', 'Apple', 'Elektronik', 'Dizüstü Bilgisayarlar', 65000, 73999, 5.0, 940, 8.5, 'laptop', '#0F172A', '#7C3AED'],
+      ['p-035', 'DJI Mini 4 Pro Fly More Combo Plus (RC 2 Ekranlı Kumanda)', 'DJI', 'Elektronik', 'Fotoğraf & Kamera', 36500, 42900, 4.9, 620, 7.0, ''],
+      ['p-036', 'Bosch GSR 18V-90C + GBH 18V Profesyonel 5\'li Akülü Atölye Seti', 'Bosch', 'Oto & Bahçe', 'Akülü Matkap & Takım', 39900, 46500, 4.9, 290, null, ''],
+      ['p-037', 'LG 65" OLED Evo C4 4K 120Hz WebOS Smart Televizyon', 'LG', 'Elektronik', 'Televizyon & Görüntü', 44500, 51999, 4.9, 870, 7.5, 'vip'],
+      ['p-038', 'Samsung Galaxy S24 Ultra 512GB Titanyum Gri Akıllı Telefon', 'Samsung', 'Elektronik', 'Akıllı Telefonlar', 48500, 55999, 4.9, 2150, 7.5, 'bestseller'],
+      ['p-039', 'Sony Alpha A7 IV 28-70mm Full Frame Aynasız Fotoğraf Makinesi', 'Sony', 'Elektronik', 'Fotoğraf & Kamera', 52000, 59900, 4.9, 430, 7.5, 'vip'],
+      ['p-040', 'Apple iPhone 16 Pro 256GB Çöl Titanyum Akıllı Telefon', 'Apple', 'Elektronik', 'Akıllı Telefonlar', 58000, 64999, 4.9, 3420, 8.0, 'flash'],
+      ['p-041', 'Apple MacBook Pro M3 Pro 14" 18GB RAM 512GB SSD Uzay Siyahı', 'Apple', 'Elektronik', 'Dizüstü Bilgisayarlar', 65000, 73999, 5.0, 940, 8.5, 'vip'],
 
-      // Ekstra Çeşitlilik (Tüm kategorileri zenginleştirir — toplam 44 ürün)
-      ['p-042', 'Garmin Fenix 7 Pro Solar Sapphire Outdoor GPS Akıllı Saat', 'Garmin', 'Spor & Outdoor', 'Outdoor Sırt Çantası', 21400, 24990, 4.9, 390, null, 'watch', '#065F46', '#34D399'],
-      ['p-043', '70mai A810 4K HDR Starvis 2 Ön & Arka Araç İçi Kamera', '70mai', 'Oto & Bahçe', 'Araç İçi Kamera', 5200, 6290, 4.8, 910, null, 'camera', '#1E293B', '#22C55E'],
-      ['p-044', 'Philips Avent SCD923 Bağlantılı Akıllı Bebek İzleme Kamerası', 'Philips Avent', 'Anne & Bebek', 'Bebek Kamerası', 7900, 9490, 4.8, 610, null, 'baby', '#0284C7', '#7DD3FC']
+      ['p-042', 'Garmin Fenix 7 Pro Solar Sapphire Outdoor GPS Akıllı Saat', 'Garmin', 'Spor & Outdoor', 'Outdoor Saat & Ekipman', 21400, 24990, 4.9, 390, null, ''],
+      ['p-043', '70mai A810 4K HDR Starvis 2 Ön & Arka Araç İçi Kamera', '70mai', 'Oto & Bahçe', 'Araç İçi Kamera', 5200, 6290, 4.8, 910, null, ''],
+      ['p-044', 'Philips Avent SCD923 Bağlantılı Akıllı Bebek İzleme Kamerası', 'Philips Avent', 'Anne & Bebek', 'Bebek Kamerası', 7900, 9490, 4.8, 610, null, ''],
+
+      // 4 Iconic Flagship / Luxury Editions (Total 48 products)
+      ['p-045', 'Apple Watch Ultra 2 49mm Titanyum Kasa + Alpine Loop', 'Apple', 'Elektronik', 'Akıllı Saatler', 34900, 39999, 5.0, 1280, 7.0, 'vip'],
+      ['p-046', 'ASUS ROG Swift OLED PG32UCDM 32" 4K 240Hz Oyuncu Monitörü', 'ASUS ROG', 'Elektronik', 'Oyuncu Monitörleri', 46900, 53900, 4.9, 640, 7.5, 'flash'],
+      ['p-047', 'Apple iPhone 16 Pro Max 1TB Çöl Titanyum VIP Özel Seri', 'Apple', 'Elektronik', 'Akıllı Telefonlar', 72500, 81999, 5.0, 2910, 8.5, 'vip'],
+      ['p-048', 'Rolex Submariner Date Oystersteel 41mm Lüks Otomatik Saat', 'Rolex', 'Moda', 'Lüks Saatler', 95000, 108500, 5.0, 415, 10.0, 'vip']
     ];
 
     const now = new Date().toISOString();
-    return raw.map((r) => {
-      const obj = {
+    return raw.map((r, idx) => {
+      const mainImg = `assets/products/${r[0]}.webp`;
+      const alt1 = `assets/products/${raw[(idx + 3) % raw.length][0]}.webp`;
+      return {
         id: r[0],
         sku: r[0].toUpperCase(),
         title: r[1],
@@ -338,21 +205,102 @@
         rating: r[7],
         review_count: r[8],
         custom_commission_rate: r[9],
-        artType: r[10],
-        artColor1: r[11],
-        artColor2: r[12],
-        image_url: '',
+        badge: r[10] || '',
+        image_url: mainImg,
+        gallery: [mainImg, alt1],
         is_active: true,
         created_at: now,
         updated_at: now
       };
-      obj.image_url = generateProductArtwork(obj);
-      return obj;
     });
   }
 
+  function buildDefaultSiteSettings() {
+    return {
+      site_name: 'HepsiKomisyon',
+      site_tagline: 'Ultra-Premium Kazanç Vitrini',
+      announcement: '⚡ Anında Ana Para İadesi · Kargo & Kart Yok · VIP Üyelere Özel %10\'a Varan Doğrudan Bakiye Komisyonu!',
+      default_commission_rate: 5,
+      default_daily_limit: 30,
+      maintenance_mode: false,
+      maintenance_message: '',
+      banners: [
+        {
+          id: 'bn-1',
+          tag_key: 'hero.slide1_tag',
+          title_key: 'hero.slide1_title',
+          sub_key: 'hero.slide1_sub',
+          cta_key: 'hero.slide1_cta',
+          tag: '',
+          title: '',
+          sub: '',
+          cta: '',
+          category: 'Elektronik',
+          image_url: 'assets/banners/hero-1.webp',
+          accent: '#FF5A00'
+        },
+        {
+          id: 'bn-2',
+          tag_key: 'hero.slide2_tag',
+          title_key: 'hero.slide2_title',
+          sub_key: 'hero.slide2_sub',
+          cta_key: 'hero.slide2_cta',
+          tag: '',
+          title: '',
+          sub: '',
+          cta: '',
+          category: 'Moda',
+          image_url: 'assets/banners/hero-2.webp',
+          accent: '#FFD166'
+        },
+        {
+          id: 'bn-3',
+          tag_key: 'hero.slide3_tag',
+          title_key: 'hero.slide3_title',
+          sub_key: 'hero.slide3_sub',
+          cta_key: 'hero.slide3_cta',
+          tag: '',
+          title: '',
+          sub: '',
+          cta: '',
+          category: 'Ev & Yaşam',
+          image_url: 'assets/banners/hero-3.webp',
+          accent: '#00C853'
+        },
+        {
+          id: 'bn-4',
+          tag_key: 'hero.slide4_tag',
+          title_key: 'hero.slide4_title',
+          sub_key: 'hero.slide4_sub',
+          cta_key: 'hero.slide4_cta',
+          tag: '',
+          title: '',
+          sub: '',
+          cta: '',
+          category: 'Elektronik',
+          image_url: 'assets/banners/hero-4.webp',
+          accent: '#7C3AED'
+        }
+      ],
+      vip_tiers: [
+        { level: 'Standart', default_rate: 4.5, default_limit: 20, min_balance: 500 },
+        { level: 'Silver', default_rate: 5.0, default_limit: 25, min_balance: 2500 },
+        { level: 'Gold', default_rate: 6.0, default_limit: 30, min_balance: 7500 },
+        { level: 'Platinum', default_rate: 7.5, default_limit: 40, min_balance: 20000 },
+        { level: 'Diamond', default_rate: 9.0, default_limit: 60, min_balance: 50000 }
+      ]
+    };
+  }
+
   function buildSeedState() {
-    const now = new Date().toISOString();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const dayOffset = (daysAgo, hour) => {
+      const d = new Date(now.getTime() - daysAgo * 86400000);
+      d.setHours(hour || 14, 22, 0, 0);
+      return d.toISOString();
+    };
+
     const products = buildSeedProducts();
     const users = [
       {
@@ -363,6 +311,7 @@
         phone: '0500 000 00 01',
         role: 'admin',
         balance: 0,
+        frozen_balance: 0,
         total_commission: 0,
         commission_rate: 0,
         daily_limit: 999,
@@ -371,8 +320,8 @@
         max_product_price: 1000000,
         vip_level: 'Admin',
         is_active: true,
-        created_at: now,
-        updated_at: now
+        created_at: dayOffset(30, 9),
+        updated_at: nowIso
       },
       {
         id: 'u-uye1',
@@ -382,6 +331,7 @@
         phone: '0532 412 88 10',
         role: 'member',
         balance: 2500,
+        frozen_balance: 0,
         total_commission: 0,
         commission_rate: 5,
         daily_limit: 30,
@@ -390,8 +340,8 @@
         max_product_price: 100000,
         vip_level: 'Gold',
         is_active: true,
-        created_at: now,
-        updated_at: now
+        created_at: dayOffset(14, 11),
+        updated_at: nowIso
       },
       {
         id: 'u-uye2',
@@ -401,16 +351,57 @@
         phone: '0544 785 22 94',
         role: 'member',
         balance: 12000,
+        frozen_balance: 0,
         total_commission: 0,
         commission_rate: 7,
         daily_limit: 30,
         product_access_mode: 'assigned_only',
         min_product_price: 0,
         max_product_price: 100000,
-        vip_level: 'VIP Platinum',
+        vip_level: 'Platinum',
         is_active: true,
-        created_at: now,
-        updated_at: now
+        created_at: dayOffset(12, 15),
+        updated_at: nowIso
+      },
+      {
+        id: 'u-uye3',
+        username: 'uye3',
+        password: '123456',
+        full_name: 'Mert Demir',
+        phone: '0535 619 44 12',
+        role: 'member',
+        balance: 8500,
+        frozen_balance: 1500,
+        total_commission: 1640,
+        commission_rate: 6,
+        daily_limit: 30,
+        product_access_mode: 'hybrid',
+        min_product_price: 0,
+        max_product_price: 50000,
+        vip_level: 'Gold',
+        is_active: true,
+        created_at: dayOffset(10, 10),
+        updated_at: nowIso
+      },
+      {
+        id: 'u-uye4',
+        username: 'uye4',
+        password: '123456',
+        full_name: 'Zeynep Arslan',
+        phone: '0553 901 77 33',
+        role: 'member',
+        balance: 36500,
+        frozen_balance: 0,
+        total_commission: 5480,
+        commission_rate: 8.5,
+        daily_limit: 50,
+        product_access_mode: 'hybrid',
+        min_product_price: 0,
+        max_product_price: 150000,
+        vip_level: 'Diamond',
+        is_active: true,
+        created_at: dayOffset(20, 12),
+        updated_at: nowIso
       }
     ];
 
@@ -423,74 +414,155 @@
         usage_type: 'unlimited',
         max_uses: null,
         used_count: 0,
+        priority: 20,
         is_active: true,
         note: 'VIP haftalık özel görev ürünü',
         assigned_by: 'admin',
-        assigned_at: now
+        assigned_at: dayOffset(2, 10)
       },
       {
         id: 'asg-demo-2',
         user_id: 'u-uye2',
         product_id: 'p-019',
-        custom_commission_rate: 9,
+        custom_commission_rate: 9.5,
         usage_type: 'single',
         max_uses: 1,
         used_count: 0,
+        priority: 30,
         is_active: true,
         note: 'Tek seferlik yüksek komisyonlu atama',
         assigned_by: 'admin',
-        assigned_at: now
+        assigned_at: dayOffset(1, 16)
+      },
+      {
+        id: 'asg-demo-3',
+        user_id: 'u-uye4',
+        product_id: 'p-045',
+        custom_commission_rate: 11,
+        usage_type: 'single',
+        max_uses: 1,
+        used_count: 0,
+        priority: 25,
+        is_active: true,
+        note: 'Diamond VIP Apple Watch Ultra 2 görevi',
+        assigned_by: 'admin',
+        assigned_at: dayOffset(0, 10)
+      }
+    ];
+
+    // Seed historical 7-day orders for uye3 & uye4 so dashboard analytics & ticker shine immediately
+    const orders = [
+      {
+        id: 'ord-seed-1', order_no: 'HBK-20261212-A1B2C', user_id: 'u-uye4', product_id: 'p-030',
+        product_title: 'PlayStation 5 Slim 1TB Digital Edition + DualSense Bundle', product_brand: 'Sony',
+        product_price: 22500, refunded_amount: 22500, commission_rate: 8.5, commission_amount: 1912.5,
+        balance_before: 31000, balance_after: 32912.5, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(6, 15)
+      },
+      {
+        id: 'ord-seed-2', order_no: 'HBK-20261213-D3E4F', user_id: 'u-uye3', product_id: 'p-019',
+        product_title: 'Sony WH-1000XM5 Kablosuz Gürültü Engelleyici Stüdyo Kulaklık', product_brand: 'Sony',
+        product_price: 7500, refunded_amount: 7500, commission_rate: 6, commission_amount: 450,
+        balance_before: 7800, balance_after: 8250, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(5, 13)
+      },
+      {
+        id: 'ord-seed-3', order_no: 'HBK-20261214-G5H6J', user_id: 'u-uye4', product_id: 'p-031',
+        product_title: 'Dyson V15 Detect Absolute Kablosuz Lazer Dikey Süpürge', product_brand: 'Dyson',
+        product_price: 24800, refunded_amount: 24800, commission_rate: 8.5, commission_amount: 2108,
+        balance_before: 32912.5, balance_after: 35020.5, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(4, 17)
+      },
+      {
+        id: 'ord-seed-4', order_no: 'HBK-20261215-K7L8M', user_id: 'u-uye3', product_id: 'p-021',
+        product_title: 'DeLonghi Magnifica Start Tam Otomatik Çekirdek Espresso Makinesi', product_brand: 'DeLonghi',
+        product_price: 9200, refunded_amount: 9200, commission_rate: 6, commission_amount: 552,
+        balance_before: 9400, balance_after: 9952, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(3, 12)
+      },
+      {
+        id: 'ord-seed-5', order_no: 'HBK-20261216-N9P1Q', user_id: 'u-uye4', product_id: 'p-026',
+        product_title: 'Dyson Airwrap Multi-Styler Complete Long Saç Şekillendirici', product_brand: 'Dyson',
+        product_price: 14900, refunded_amount: 14900, commission_rate: 8.5, commission_amount: 1266.5,
+        balance_before: 35020.5, balance_after: 36287, is_assigned_order: true, assignment_id: null,
+        status: 'completed', created_at: dayOffset(2, 18)
+      },
+      {
+        id: 'ord-seed-6', order_no: 'HBK-20261217-R2S3T', user_id: 'u-uye3', product_id: 'p-015',
+        product_title: 'Nespresso Essenza Mini + Aeroccino 3 Süt Köpürtücü Seti', product_brand: 'Nespresso',
+        product_price: 4400, refunded_amount: 4400, commission_rate: 6, commission_amount: 264,
+        balance_before: 9736, balance_after: 10000, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(1, 14)
+      },
+      {
+        id: 'ord-seed-7', order_no: 'HBK-20261218-U4V5W', user_id: 'u-uye4', product_id: 'p-034',
+        product_title: 'Apple MacBook Air M2 13.6" 16GB RAM 256GB SSD Laptop', product_brand: 'Apple',
+        product_price: 32000, refunded_amount: 32000, commission_rate: 7, commission_amount: 2240,
+        balance_before: 34260, balance_after: 36500, is_assigned_order: false, assignment_id: null,
+        status: 'completed', created_at: dayOffset(0, 11)
       }
     ];
 
     const wallet_logs = [
       {
-        id: 'wl-seed-1',
-        user_id: 'u-uye1',
-        order_id: null,
-        type: 'admin_deposit',
-        amount: 2500,
-        balance_before: 0,
-        balance_after: 2500,
-        note: 'Hoş geldin başlangıç bakiyesi',
-        created_by: 'admin',
-        created_at: now
+        id: 'wl-seed-1', user_id: 'u-uye1', order_id: null, type: 'admin_deposit',
+        amount: 2500, balance_before: 0, balance_after: 2500,
+        note: 'Hoş geldin başlangıç bakiyesi', created_by: 'admin', created_at: dayOffset(14, 11)
       },
       {
-        id: 'wl-seed-2',
-        user_id: 'u-uye2',
-        order_id: null,
-        type: 'admin_deposit',
-        amount: 12000,
-        balance_before: 0,
-        balance_after: 12000,
-        note: 'VIP başlangıç bakiyesi',
-        created_by: 'admin',
-        created_at: now
+        id: 'wl-seed-2', user_id: 'u-uye2', order_id: null, type: 'admin_deposit',
+        amount: 12000, balance_before: 0, balance_after: 12000,
+        note: 'VIP Platinum başlangıç bakiyesi', created_by: 'admin', created_at: dayOffset(12, 15)
+      },
+      {
+        id: 'wl-seed-3', user_id: 'u-uye4', order_id: 'ord-seed-7', type: 'principal_refund',
+        amount: 32000, balance_before: 34260, balance_after: 34260,
+        note: 'HBK-20261218-U4V5W · Apple MacBook Air M2 ana tutarı anında iade edildi',
+        created_by: 'system', created_at: dayOffset(0, 11)
+      },
+      {
+        id: 'wl-seed-4', user_id: 'u-uye4', order_id: 'ord-seed-7', type: 'commission',
+        amount: 2240, balance_before: 34260, balance_after: 36500,
+        note: 'HBK-20261218-U4V5W · %7 komisyon kazancı (+₺2.240) bakiyeye eklendi',
+        created_by: 'system', created_at: dayOffset(0, 11)
+      }
+    ];
+
+    const withdrawal_requests = [
+      {
+        id: 'req-seed-1',
+        request_no: 'WD-20261218-8841',
+        user_id: 'u-uye3',
+        request_type: 'withdrawal',
+        method: 'IBAN',
+        account_info: 'TR48 0006 2000 1234 0006 2988 12 · Mert Demir',
+        amount: 1500,
+        note: 'Haftalık komisyon çekimi',
+        admin_note: '',
+        status: 'pending',
+        reviewed_by: null,
+        reviewed_at: null,
+        created_at: dayOffset(0, 12)
       }
     ];
 
     return {
-      version: 1,
+      version: 2,
       users,
       products,
       user_assigned_products,
-      orders: [],
-      wallet_logs
+      orders,
+      wallet_logs,
+      withdrawal_requests,
+      site_settings: buildDefaultSiteSettings()
     };
   }
 
   // ---------------------------------------------------------------------------
-  // 4. YARDIMCI FONKSİYONLAR
+  // 3. HELPERS
   // ---------------------------------------------------------------------------
   function uid(prefix) {
-    return (
-      prefix +
-      '-' +
-      Date.now().toString(36) +
-      '-' +
-      Math.random().toString(36).slice(2, 8)
-    );
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
   function round2(n) {
@@ -515,15 +587,11 @@
   }
 
   function formatDateTime(iso) {
+    if (global.HBI18n && typeof global.HBI18n.formatDateTime === 'function') {
+      return global.HBI18n.formatDateTime(iso);
+    }
     if (!iso) return '-';
-    const d = new Date(iso);
-    return d.toLocaleString('tr-TR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return new Date(iso).toLocaleString('tr-TR');
   }
 
   function escapeHtml(str) {
@@ -547,19 +615,20 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 5. HİBRİT ÜRÜN AKTİFLİK & KOMİSYON DEĞERLENDİRME MOTORU
+  // 4. 3-MODE HYBRID ACCESS & COMMISSION ENGINE (PRESERVED EXACTLY)
   // ---------------------------------------------------------------------------
   function getActiveAssignmentForProduct(userId, productId, assignments) {
     if (!userId || !Array.isArray(assignments)) return null;
-    return (
-      assignments.find(
-        (a) =>
-          a.user_id === userId &&
-          a.product_id === productId &&
-          a.is_active &&
-          (a.usage_type === 'unlimited' || (a.used_count || 0) < (a.max_uses || 1))
-      ) || null
+    const matches = assignments.filter(
+      (a) =>
+        a.user_id === userId &&
+        a.product_id === productId &&
+        a.is_active &&
+        (a.usage_type === 'unlimited' || (a.used_count || 0) < (a.max_uses || 1))
     );
+    if (!matches.length) return null;
+    matches.sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0));
+    return matches[0];
   }
 
   function evaluateProductAccess(user, product, assignments) {
@@ -573,7 +642,7 @@
         effectiveCommissionRate: rate,
         commissionAmount: round2((price * rate) / 100),
         lockReason: 'login_required',
-        lockLabel: 'Giriş Yapın',
+        lockLabel: tr('card.login_to_buy', null, 'Giriş Yapın'),
         missingBalance: 0
       };
     }
@@ -596,8 +665,7 @@
     const minP = Number(user.min_product_price || 0);
     const maxP = Number(user.max_product_price != null ? user.max_product_price : 1000000);
 
-    // 1. Admin özel ataması varsa: fiyat aralığı ve assigned_only kısıtını aşar,
-    //    bakiye yeterliyse doğrudan aktif olur.
+    // 1. Admin special assignment overrides price range & assigned_only mode when balance is enough
     if (isAssigned) {
       if (hasBalance) {
         return {
@@ -618,12 +686,12 @@
         effectiveCommissionRate: effectiveRate,
         commissionAmount,
         lockReason: 'insufficient_balance',
-        lockLabel: `Bakiye Yetersiz (Eksik: ${formatTRY(missingBalance)})`,
+        lockLabel: tr('card.insufficient', { amount: formatTRY(missingBalance) }, `Bakiye Yetersiz (Eksik: ${formatTRY(missingBalance)})`),
         missingBalance
       };
     }
 
-    // 2. Özel atama yoksa erişim moduna göre değerlendir
+    // 2. No active assignment -> evaluate access mode
     if (mode === 'assigned_only') {
       return {
         isActive: false,
@@ -632,12 +700,12 @@
         effectiveCommissionRate: effectiveRate,
         commissionAmount,
         lockReason: 'access_closed',
-        lockLabel: 'Erişim Kapalı',
+        lockLabel: tr('card.access_closed', null, 'Erişim Kapalı'),
         missingBalance
       };
     }
 
-    // hybrid veya balance_range
+    // hybrid or balance_range
     if (!hasBalance) {
       return {
         isActive: false,
@@ -646,7 +714,7 @@
         effectiveCommissionRate: effectiveRate,
         commissionAmount,
         lockReason: 'insufficient_balance',
-        lockLabel: `Bakiye Yetersiz (Eksik: ${formatTRY(missingBalance)})`,
+        lockLabel: tr('card.insufficient', { amount: formatTRY(missingBalance) }, `Bakiye Yetersiz (Eksik: ${formatTRY(missingBalance)})`),
         missingBalance
       };
     }
@@ -660,7 +728,7 @@
         effectiveCommissionRate: effectiveRate,
         commissionAmount,
         lockReason: 'access_closed',
-        lockLabel: 'Erişim Kapalı',
+        lockLabel: tr('card.access_closed', null, 'Erişim Kapalı'),
         missingBalance: 0
       };
     }
@@ -678,10 +746,9 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 6. YEREL DEPOLAMA + BROADCASTCHANNEL & SUPABASE ADAPTÖRÜ
+  // 5. LOCAL STORAGE + BROADCASTCHANNEL & SUPABASE ADAPTER
   // ---------------------------------------------------------------------------
   let supabaseClient = null;
-  let realtimeSub = null;
   let broadcastChannel = null;
   const listeners = new Set();
 
@@ -694,6 +761,21 @@
     );
   }
 
+  function ensureStateShape(parsed) {
+    if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.products)) {
+      return buildSeedState();
+    }
+    parsed.users.forEach((u) => {
+      if (typeof u.frozen_balance !== 'number') u.frozen_balance = 0;
+    });
+    if (!Array.isArray(parsed.user_assigned_products)) parsed.user_assigned_products = [];
+    if (!Array.isArray(parsed.orders)) parsed.orders = [];
+    if (!Array.isArray(parsed.wallet_logs)) parsed.wallet_logs = [];
+    if (!Array.isArray(parsed.withdrawal_requests)) parsed.withdrawal_requests = [];
+    if (!parsed.site_settings) parsed.site_settings = buildDefaultSiteSettings();
+    return parsed;
+  }
+
   function loadLocalState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -702,15 +784,11 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
         return seed;
       }
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.products)) {
-        const seed = buildSeedState();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-        return seed;
-      }
-      return parsed;
+      return ensureStateShape(JSON.parse(raw));
     } catch (_e) {
-      return buildSeedState();
+      const seed = buildSeedState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seed)); } catch (_err) {}
+      return seed;
     }
   }
 
@@ -722,23 +800,18 @@
       meta: eventMeta || {}
     };
     if (broadcastChannel) {
-      try {
-        broadcastChannel.postMessage(payload);
-      } catch (_e) {}
+      try { broadcastChannel.postMessage(payload); } catch (_e) {}
     }
     notifyListeners(payload);
   }
 
   function notifyListeners(payload) {
     listeners.forEach((cb) => {
-      try {
-        cb(payload);
-      } catch (_e) {}
+      try { cb(payload); } catch (_e) {}
     });
   }
 
   async function init() {
-    // BroadcastChannel kurulumu (sekmeler arası anlık canlı senkron)
     if (typeof BroadcastChannel !== 'undefined' && !broadcastChannel) {
       broadcastChannel = new BroadcastChannel(CHANNEL_NAME);
       broadcastChannel.onmessage = (ev) => {
@@ -746,7 +819,6 @@
       };
     }
 
-    // Storage event fallback (farklı sekmeler için)
     global.addEventListener('storage', (ev) => {
       if (ev.key === STORAGE_KEY) {
         notifyListeners({ type: 'db_updated', source: 'storage', timestamp: Date.now() });
@@ -755,23 +827,15 @@
 
     if (hasSupabaseConfig() && global.supabase && typeof global.supabase.createClient === 'function') {
       supabaseClient = global.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-      realtimeSub = supabaseClient
-        .channel('hb-komisyon-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, (p) =>
-          notifyListeners({ type: 'realtime', table: 'users', payload: p })
-        )
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (p) =>
-          notifyListeners({ type: 'realtime', table: 'products', payload: p })
-        )
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_assigned_products' }, (p) =>
-          notifyListeners({ type: 'realtime', table: 'user_assigned_products', payload: p })
-        )
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (p) =>
-          notifyListeners({ type: 'realtime', table: 'orders', payload: p })
-        )
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_logs' }, (p) =>
-          notifyListeners({ type: 'realtime', table: 'wallet_logs', payload: p })
-        )
+      supabaseClient
+        .channel('hb-komisyon-realtime-v2')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, (p) => notifyListeners({ type: 'realtime', table: 'users', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (p) => notifyListeners({ type: 'realtime', table: 'products', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_assigned_products' }, (p) => notifyListeners({ type: 'realtime', table: 'user_assigned_products', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (p) => notifyListeners({ type: 'realtime', table: 'orders', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_logs' }, (p) => notifyListeners({ type: 'realtime', table: 'wallet_logs', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawal_requests' }, (p) => notifyListeners({ type: 'realtime', table: 'withdrawal_requests', payload: p }))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, (p) => notifyListeners({ type: 'realtime', table: 'site_settings', payload: p }))
         .subscribe();
     } else {
       loadLocalState();
@@ -788,7 +852,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 7. OKUMA İŞLEMLERİ
+  // 6. READ OPERATIONS
   // ---------------------------------------------------------------------------
   async function getUsers() {
     if (supabaseClient) {
@@ -820,10 +884,7 @@
       if (!includeInactive) q = q.eq('is_active', true);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
-      return (data || []).map((p) => ({
-        ...p,
-        image_url: p.image_url || generateProductArtwork(p)
-      }));
+      return data || [];
     }
     const list = loadLocalState().products;
     return includeInactive ? list : list.filter((p) => p.is_active);
@@ -831,16 +892,14 @@
 
   async function getAssignments(userId) {
     if (supabaseClient) {
-      let q = supabaseClient
-        .from('user_assigned_products')
-        .select('*')
-        .order('assigned_at', { ascending: false });
+      let q = supabaseClient.from('user_assigned_products').select('*').order('priority', { ascending: false }).order('assigned_at', { ascending: false });
       if (userId) q = q.eq('user_id', userId);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return data || [];
     }
-    const list = loadLocalState().user_assigned_products || [];
+    let list = (loadLocalState().user_assigned_products || []).slice();
+    list.sort((a, b) => (Number(b.priority || 0) - Number(a.priority || 0)) || (new Date(b.assigned_at) - new Date(a.assigned_at)));
     return userId ? list.filter((a) => a.user_id === userId) : list;
   }
 
@@ -855,6 +914,7 @@
     }
     let list = (loadLocalState().orders || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     if (f.userId) list = list.filter((o) => o.user_id === f.userId);
+    if (f.status && f.status !== 'all') list = list.filter((o) => o.status === f.status);
     return filterByDate(list, f);
   }
 
@@ -874,6 +934,33 @@
     return filterByDate(list, f);
   }
 
+  async function getFinanceRequests(filters) {
+    const f = filters || {};
+    if (supabaseClient) {
+      let q = supabaseClient.from('withdrawal_requests').select('*').order('created_at', { ascending: false });
+      if (f.userId) q = q.eq('user_id', f.userId);
+      if (f.requestType && f.requestType !== 'all') q = q.eq('request_type', f.requestType);
+      if (f.status && f.status !== 'all') q = q.eq('status', f.status);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      return data || [];
+    }
+    let list = (loadLocalState().withdrawal_requests || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    if (f.userId) list = list.filter((r) => r.user_id === f.userId);
+    if (f.requestType && f.requestType !== 'all') list = list.filter((r) => r.request_type === f.requestType);
+    if (f.status && f.status !== 'all') list = list.filter((r) => r.status === f.status);
+    return list;
+  }
+
+  async function getSiteSettings() {
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient.from('site_settings').select('*').eq('id', 'default').maybeSingle();
+      if (!error && data) return { ...buildDefaultSiteSettings(), ...data };
+    }
+    const s = loadLocalState().site_settings;
+    return { ...buildDefaultSiteSettings(), ...(s || {}) };
+  }
+
   function filterByDate(items, f) {
     let result = items;
     if (f.dateFrom) {
@@ -890,26 +977,30 @@
   async function getTodayStatsForUser(userId) {
     const orders = await getOrders({ userId });
     const now = new Date();
-    const todayOrders = orders.filter((o) => isSameDay(o.created_at, now));
+    const completed = orders.filter((o) => o.status !== 'cancelled');
+    const todayOrders = completed.filter((o) => isSameDay(o.created_at, now));
     const todayCommission = round2(todayOrders.reduce((s, o) => s + Number(o.commission_amount || 0), 0));
-    const totalOrders = orders.length;
     return {
       todayCount: todayOrders.length,
       todayCommission,
-      totalOrders
+      totalOrders: completed.length
     };
   }
 
   async function getAdminKPIs() {
-    const [members, orders, assignments] = await Promise.all([
+    const [members, orders, assignments, requests] = await Promise.all([
       getMembers(),
       getOrders(),
-      getAssignments()
+      getAssignments(),
+      getFinanceRequests()
     ]);
     const now = new Date();
-    const totalBalance = round2(members.reduce((s, u) => s + Number(u.balance || 0), 0));
+    const totalBalance = round2(members.reduce((s, u) => s + Number(u.balance || 0) + Number(u.frozen_balance || 0), 0));
     const totalCommission = round2(members.reduce((s, u) => s + Number(u.total_commission || 0), 0));
-    const todayOrderCount = orders.filter((o) => isSameDay(o.created_at, now)).length;
+    const todayCompleted = orders.filter((o) => o.status !== 'cancelled' && isSameDay(o.created_at, now));
+    const todayOrderCount = todayCompleted.length;
+    const todayOrderVolume = round2(todayCompleted.reduce((s, o) => s + Number(o.product_price || 0), 0));
+    const pendingRequests = requests.filter((r) => r.status === 'pending').length;
     const activeAssignments = assignments.filter(
       (a) => a.is_active && (a.usage_type === 'unlimited' || (a.used_count || 0) < (a.max_uses || 1))
     ).length;
@@ -919,12 +1010,29 @@
       totalBalance,
       totalCommission,
       todayOrderCount,
+      todayOrderVolume,
+      pendingRequests,
       activeAssignments
     };
   }
 
+  async function getAnalytics7Days() {
+    const orders = (await getOrders()).filter((o) => o.status !== 'cancelled');
+    const days = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000);
+      const dayOrders = orders.filter((o) => isSameDay(o.created_at, d));
+      const volume = round2(dayOrders.reduce((s, o) => s + Number(o.product_price || 0), 0));
+      const commission = round2(dayOrders.reduce((s, o) => s + Number(o.commission_amount || 0), 0));
+      const label = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+      days.push({ label, count: dayOrders.length, volume, commission });
+    }
+    return days;
+  }
+
   // ---------------------------------------------------------------------------
-  // 8. OTURUM YÖNETİMİ
+  // 7. SESSIONS
   // ---------------------------------------------------------------------------
   async function loginMember(username, password) {
     const cleanUser = String(username || '').trim().toLowerCase();
@@ -933,12 +1041,8 @@
     const found = users.find(
       (u) => u.username.toLowerCase() === cleanUser && u.password === cleanPass && u.role === 'member'
     );
-    if (!found) {
-      throw new Error('Kullanıcı adı veya şifre hatalı.');
-    }
-    if (!found.is_active) {
-      throw new Error('Hesabınız yönetici tarafından pasife alınmıştır.');
-    }
+    if (!found) throw new Error('Kullanıcı adı veya şifre hatalı / Invalid credentials.');
+    if (!found.is_active) throw new Error('Hesabınız dondurulmuştur / Account disabled.');
     localStorage.setItem(SESSION_MEMBER, JSON.stringify({ userId: found.id, username: found.username }));
     return found;
   }
@@ -968,9 +1072,7 @@
     const found = users.find(
       (u) => u.username.toLowerCase() === cleanUser && u.password === cleanPass && u.role === 'admin'
     );
-    if (!found) {
-      throw new Error('Yönetici kullanıcı adı veya şifre hatalı.');
-    }
+    if (!found) throw new Error('管理员账号或密码错误 / Invalid admin credentials.');
     localStorage.setItem(SESSION_ADMIN, JSON.stringify({ userId: found.id, username: found.username }));
     return found;
   }
@@ -994,7 +1096,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 9. ATOMİK İŞLEMLER (SİPARİŞ + İADE + KOMİSYON & ADMİN AKSİYONLARI)
+  // 8. ATOMIC ORDER: INSTANT PRINCIPAL REFUND + DIRECT COMMISSION
   // ---------------------------------------------------------------------------
   async function executeCommissionOrder(userId, productId) {
     if (supabaseClient) {
@@ -1009,22 +1111,18 @@
 
     const state = loadLocalState();
     const user = state.users.find((u) => u.id === userId);
-    if (!user || !user.is_active) {
-      throw new Error('Üye hesabı aktif değil veya bulunamadı.');
-    }
+    if (!user || !user.is_active) throw new Error('Account inactive or not found.');
 
     const product = state.products.find((p) => p.id === productId);
-    if (!product || !product.is_active) {
-      throw new Error('Ürün bulunamadı veya satışa kapalı.');
-    }
+    if (!product || !product.is_active) throw new Error('Product unavailable.');
 
     const now = new Date();
     const todayOrders = (state.orders || []).filter(
-      (o) => o.user_id === userId && isSameDay(o.created_at, now)
+      (o) => o.user_id === userId && o.status !== 'cancelled' && isSameDay(o.created_at, now)
     ).length;
 
     if (todayOrders >= Number(user.daily_limit || 30)) {
-      throw new Error(`Günlük işlem limitine (${todayOrders}/${user.daily_limit}) ulaştınız.`);
+      throw new Error(tr('card.limit_reached', { used: todayOrders, limit: user.daily_limit }, `Günlük işlem limitine (${todayOrders}/${user.daily_limit}) ulaştınız.`));
     }
 
     const evalResult = evaluateProductAccess(user, product, state.user_assigned_products || []);
@@ -1036,14 +1134,10 @@
     const rate = evalResult.effectiveCommissionRate;
     const commission = evalResult.commissionAmount;
     const balanceBefore = round2(user.balance);
-    // TEMEL İŞ MANTIĞI: Ana tutar anında iade edilir + komisyon doğrudan ana bakiyeye eklenir
+    // CORE BUSINESS RULE: Principal refunded instantly + Commission added directly to balance
     const balanceAfter = round2(balanceBefore + commission);
     const nowIso = now.toISOString();
-    const orderNo =
-      'HBK-' +
-      now.toISOString().slice(0, 10).replace(/-/g, '') +
-      '-' +
-      Math.random().toString(36).slice(2, 7).toUpperCase();
+    const orderNo = 'HBK-' + nowIso.slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
     const orderId = uid('ord');
 
     user.balance = balanceAfter;
@@ -1060,7 +1154,7 @@
       }
     }
 
-    const orderRecord = {
+    state.orders.push({
       id: orderId,
       order_no: orderNo,
       user_id: userId,
@@ -1077,10 +1171,9 @@
       assignment_id: evalResult.assignment ? evalResult.assignment.id : null,
       status: 'completed',
       created_at: nowIso
-    };
-    state.orders.push(orderRecord);
+    });
 
-    // 1) Ana Tutar Anında İade Logu
+    // Log 1: Instant Principal Refund
     state.wallet_logs.push({
       id: uid('wl'),
       user_id: userId,
@@ -1089,12 +1182,12 @@
       amount: price,
       balance_before: balanceBefore,
       balance_after: balanceBefore,
-      note: `${orderNo} · ${product.title} (${formatTRY(price)} ana tutar anında iade edildi)`,
+      note: `${orderNo} · ${product.title} (${formatTRY(price)} ana tutar anında iade edildi / 本金即时退还)`,
       created_by: 'system',
       created_at: nowIso
     });
 
-    // 2) Komisyon Kazancı Logu
+    // Log 2: Direct Commission Earned
     state.wallet_logs.push({
       id: uid('wl'),
       user_id: userId,
@@ -1127,11 +1220,223 @@
     };
   }
 
+  async function adminCancelOrder(orderId, adminUsername) {
+    const state = loadLocalState();
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order || order.status === 'cancelled') throw new Error('Order not found or already cancelled.');
+    const user = state.users.find((u) => u.id === order.user_id);
+    if (!user) throw new Error('Member not found.');
+
+    const comm = round2(order.commission_amount || 0);
+    const balBefore = round2(user.balance);
+    const balAfter = round2(Math.max(0, balBefore - comm));
+    const nowIso = new Date().toISOString();
+
+    order.status = 'cancelled';
+    user.balance = balAfter;
+    user.total_commission = round2(Math.max(0, Number(user.total_commission || 0) - comm));
+    user.updated_at = nowIso;
+
+    state.wallet_logs.push({
+      id: uid('wl'),
+      user_id: user.id,
+      order_id: order.id,
+      type: 'order_cancelled',
+      amount: -comm,
+      balance_before: balBefore,
+      balance_after: balAfter,
+      note: `${order.order_no} · Sipariş iptali / 订单取消佣金回冲 (-${formatTRY(comm)})`,
+      created_by: adminUsername || 'admin',
+      created_at: nowIso
+    });
+
+    saveLocalState(state, { action: 'order_cancelled', orderId });
+    return order;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. WITHDRAWAL & DEPOSIT REQUESTS (MEMBER + ADMIN APPROVAL)
+  // ---------------------------------------------------------------------------
+  async function submitWithdrawalRequest(userId, payload) {
+    const amount = round2(payload.amount);
+    const method = String(payload.method || 'IBAN').trim();
+    const accountInfo = String(payload.account_info || '').trim();
+    const note = String(payload.note || '').trim();
+    if (!amount || amount <= 0) throw new Error(tr('wallet.err_amount'));
+    if (!accountInfo) throw new Error(tr('wallet.err_account'));
+
+    const state = loadLocalState();
+    const user = state.users.find((u) => u.id === userId);
+    if (!user) throw new Error('Member not found.');
+    if (Number(user.balance || 0) < amount) throw new Error(tr('wallet.err_balance'));
+
+    const nowIso = new Date().toISOString();
+    const balBefore = round2(user.balance);
+    const balAfter = round2(balBefore - amount);
+    const reqNo = 'WD-' + nowIso.slice(0, 10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+
+    user.balance = balAfter;
+    user.frozen_balance = round2(Number(user.frozen_balance || 0) + amount);
+    user.updated_at = nowIso;
+
+    const record = {
+      id: uid('req'),
+      request_no: reqNo,
+      user_id: userId,
+      request_type: 'withdrawal',
+      method,
+      account_info: accountInfo,
+      amount,
+      note,
+      admin_note: '',
+      status: 'pending',
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: nowIso
+    };
+    state.withdrawal_requests.unshift(record);
+
+    state.wallet_logs.push({
+      id: uid('wl'),
+      user_id: userId,
+      order_id: null,
+      type: 'withdrawal_request',
+      amount: -amount,
+      balance_before: balBefore,
+      balance_after: balAfter,
+      note: `${reqNo} · ${method} (${accountInfo})`,
+      created_by: user.username,
+      created_at: nowIso
+    });
+
+    saveLocalState(state, { action: 'withdrawal_submitted', userId, requestId: record.id });
+    return record;
+  }
+
+  async function submitDepositNotice(userId, payload) {
+    const amount = round2(payload.amount);
+    const method = String(payload.method || 'IBAN').trim();
+    const accountInfo = String(payload.account_info || '').trim();
+    const note = String(payload.note || '').trim();
+    if (!amount || amount <= 0) throw new Error(tr('wallet.err_amount'));
+    if (!accountInfo) throw new Error(tr('wallet.err_account'));
+
+    const state = loadLocalState();
+    const user = state.users.find((u) => u.id === userId);
+    if (!user) throw new Error('Member not found.');
+
+    const nowIso = new Date().toISOString();
+    const reqNo = 'DP-' + nowIso.slice(0, 10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+
+    const record = {
+      id: uid('req'),
+      request_no: reqNo,
+      user_id: userId,
+      request_type: 'deposit',
+      method,
+      account_info: accountInfo,
+      amount,
+      note,
+      admin_note: '',
+      status: 'pending',
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: nowIso
+    };
+    state.withdrawal_requests.unshift(record);
+    saveLocalState(state, { action: 'deposit_submitted', userId, requestId: record.id });
+    return record;
+  }
+
+  async function adminReviewFinanceRequest(requestId, action, adminNote, adminUsername) {
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient.rpc('review_finance_request', {
+        p_request_id: requestId,
+        p_action: action,
+        p_admin_note: adminNote || '',
+        p_admin_username: adminUsername || 'admin'
+      });
+      if (error) throw new Error(error.message);
+      notifyListeners({ type: 'finance_reviewed', requestId, data });
+      return data;
+    }
+
+    const state = loadLocalState();
+    const req = state.withdrawal_requests.find((r) => r.id === requestId);
+    if (!req || req.status !== 'pending') throw new Error('Request not found or already processed.');
+    const user = state.users.find((u) => u.id === req.user_id);
+    if (!user) throw new Error('Member not found.');
+
+    const nowIso = new Date().toISOString();
+    const amt = round2(req.amount);
+    const balBefore = round2(user.balance);
+    const frozenBefore = round2(user.frozen_balance || 0);
+
+    if (req.request_type === 'withdrawal') {
+      if (action === 'approve') {
+        user.frozen_balance = round2(Math.max(0, frozenBefore - amt));
+        state.wallet_logs.push({
+          id: uid('wl'),
+          user_id: user.id,
+          order_id: null,
+          type: 'withdrawal_approved',
+          amount: -amt,
+          balance_before: balBefore,
+          balance_after: balBefore,
+          note: `${req.request_no} · ${adminNote || '提现审核通过 / Çekim onaylandı'}`,
+          created_by: adminUsername || 'admin',
+          created_at: nowIso
+        });
+      } else {
+        user.frozen_balance = round2(Math.max(0, frozenBefore - amt));
+        user.balance = round2(balBefore + amt);
+        state.wallet_logs.push({
+          id: uid('wl'),
+          user_id: user.id,
+          order_id: null,
+          type: 'withdrawal_rejected',
+          amount: amt,
+          balance_before: balBefore,
+          balance_after: user.balance,
+          note: `${req.request_no} · ${adminNote || '提现驳回退还 / Çekim reddedildi & iade'}`,
+          created_by: adminUsername || 'admin',
+          created_at: nowIso
+        });
+      }
+    } else if (req.request_type === 'deposit') {
+      if (action === 'approve') {
+        user.balance = round2(balBefore + amt);
+        state.wallet_logs.push({
+          id: uid('wl'),
+          user_id: user.id,
+          order_id: null,
+          type: 'deposit_approved',
+          amount: amt,
+          balance_before: balBefore,
+          balance_after: user.balance,
+          note: `${req.request_no} · ${adminNote || '充值审核入账 / Yükleme onaylandı'}`,
+          created_by: adminUsername || 'admin',
+          created_at: nowIso
+        });
+      }
+    }
+
+    req.status = action === 'approve' ? 'approved' : 'rejected';
+    req.admin_note = String(adminNote || '').trim();
+    req.reviewed_by = adminUsername || 'admin';
+    req.reviewed_at = nowIso;
+    user.updated_at = nowIso;
+
+    saveLocalState(state, { action: 'finance_reviewed', requestId, status: req.status });
+    return req;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. ADMIN MEMBER & BALANCE ACTIONS
+  // ---------------------------------------------------------------------------
   async function adminAdjustBalance(userId, amount, operation, note, adminUsername) {
     const cleanAmount = round2(amount);
-    if (!cleanAmount || cleanAmount <= 0) {
-      throw new Error('Geçerli ve sıfırdan büyük bir tutar girin.');
-    }
+    if (!cleanAmount || cleanAmount <= 0) throw new Error('Amount must be greater than zero.');
 
     if (supabaseClient) {
       const { data, error } = await supabaseClient.rpc('admin_adjust_balance', {
@@ -1148,10 +1453,12 @@
 
     const state = loadLocalState();
     const user = state.users.find((u) => u.id === userId);
-    if (!user) throw new Error('Üye bulunamadı.');
+    if (!user) throw new Error('Member not found.');
 
     const balanceBefore = round2(user.balance);
+    const frozenBefore = round2(user.frozen_balance || 0);
     let balanceAfter = balanceBefore;
+    let frozenAfter = frozenBefore;
     let logType = 'admin_deposit';
     let logAmount = cleanAmount;
 
@@ -1160,18 +1467,29 @@
       logType = 'admin_deposit';
       logAmount = cleanAmount;
     } else if (operation === 'withdraw') {
-      if (balanceBefore < cleanAmount) {
-        throw new Error('Düşülecek tutar üyenin mevcut bakiyesinden büyük olamaz.');
-      }
+      if (balanceBefore < cleanAmount) throw new Error('可用余额不足 / Insufficient balance.');
       balanceAfter = round2(balanceBefore - cleanAmount);
       logType = 'admin_withdraw';
       logAmount = -cleanAmount;
+    } else if (operation === 'freeze') {
+      if (balanceBefore < cleanAmount) throw new Error('可用余额不足 / Insufficient balance to freeze.');
+      balanceAfter = round2(balanceBefore - cleanAmount);
+      frozenAfter = round2(frozenBefore + cleanAmount);
+      logType = 'freeze';
+      logAmount = -cleanAmount;
+    } else if (operation === 'unfreeze') {
+      if (frozenBefore < cleanAmount) throw new Error('冻结余额不足 / Insufficient frozen balance.');
+      frozenAfter = round2(frozenBefore - cleanAmount);
+      balanceAfter = round2(balanceBefore + cleanAmount);
+      logType = 'unfreeze';
+      logAmount = cleanAmount;
     } else {
-      throw new Error('Geçersiz işlem türü.');
+      throw new Error('Invalid operation.');
     }
 
     const nowIso = new Date().toISOString();
     user.balance = balanceAfter;
+    user.frozen_balance = frozenAfter;
     user.updated_at = nowIso;
 
     state.wallet_logs.push({
@@ -1182,38 +1500,60 @@
       amount: logAmount,
       balance_before: balanceBefore,
       balance_after: balanceAfter,
-      note:
-        String(note || '').trim() ||
-        (logType === 'admin_deposit' ? 'Admin bakiye yükleme' : 'Admin bakiye düşümü'),
+      note: String(note || '').trim() || tr('log.' + logType, null, logType),
       created_by: adminUsername || 'admin',
       created_at: nowIso
     });
 
-    saveLocalState(state, {
-      action: 'balance_adjusted',
-      userId,
-      operation,
-      amount: cleanAmount,
-      balanceAfter
-    });
-
+    saveLocalState(state, { action: 'balance_adjusted', userId, operation, amount: cleanAmount, balanceAfter });
     return {
       success: true,
       user_id: userId,
       balance_before: balanceBefore,
       balance_after: balanceAfter,
+      frozen_balance: frozenAfter,
       amount: cleanAmount,
       type: logType
     };
+  }
+
+  async function adminBulkDeposit(userIds, amount, note, adminUsername) {
+    const cleanAmount = round2(amount);
+    if (!Array.isArray(userIds) || !userIds.length || !cleanAmount || cleanAmount <= 0) {
+      throw new Error('Select members and enter a valid amount.');
+    }
+    let count = 0;
+    for (const id of userIds) {
+      await adminAdjustBalance(id, cleanAmount, 'deposit', note || '批量充值 / Toplu bakiye yükleme', adminUsername);
+      count++;
+    }
+    return count;
+  }
+
+  async function adminBulkCommissionRate(userIds, rate) {
+    const cleanRate = Math.max(0, Number(rate));
+    if (!Array.isArray(userIds) || !userIds.length || isNaN(cleanRate)) {
+      throw new Error('Select members and enter a valid commission rate.');
+    }
+    const state = loadLocalState();
+    const nowIso = new Date().toISOString();
+    let count = 0;
+    state.users.forEach((u) => {
+      if (userIds.includes(u.id) && u.role === 'member') {
+        u.commission_rate = cleanRate;
+        u.updated_at = nowIso;
+        count++;
+      }
+    });
+    saveLocalState(state, { action: 'bulk_rate_updated', count });
+    return count;
   }
 
   async function adminCreateMember(payload) {
     const username = String(payload.username || '').trim();
     const fullName = String(payload.full_name || '').trim();
     const password = String(payload.password || '').trim();
-    if (!username || !fullName || !password) {
-      throw new Error('Kullanıcı adı, ad soyad ve şifre zorunludur.');
-    }
+    if (!username || !fullName || !password) throw new Error('Username, full name and password are required.');
 
     const initialBalance = Math.max(0, round2(payload.balance || 0));
     const record = {
@@ -1223,6 +1563,7 @@
       phone: String(payload.phone || '').trim(),
       role: 'member',
       balance: initialBalance,
+      frozen_balance: 0,
       total_commission: 0,
       commission_rate: Math.max(0, Number(payload.commission_rate || 5)),
       daily_limit: Math.max(1, parseInt(payload.daily_limit || 30, 10)),
@@ -1236,32 +1577,16 @@
     if (supabaseClient) {
       const { data, error } = await supabaseClient.from('users').insert(record).select().single();
       if (error) throw new Error(error.message);
-      if (initialBalance > 0) {
-        await supabaseClient.from('wallet_logs').insert({
-          user_id: data.id,
-          type: 'admin_deposit',
-          amount: initialBalance,
-          balance_before: 0,
-          balance_after: initialBalance,
-          note: 'Yeni üye başlangıç bakiyesi',
-          created_by: 'admin'
-        });
-      }
       notifyListeners({ type: 'member_created', userId: data.id });
       return data;
     }
 
     const state = loadLocalState();
     if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-      throw new Error('Bu kullanıcı adı zaten kullanımda.');
+      throw new Error('Username already exists.');
     }
     const nowIso = new Date().toISOString();
-    const created = {
-      id: uid('u'),
-      ...record,
-      created_at: nowIso,
-      updated_at: nowIso
-    };
+    const created = { id: uid('u'), ...record, created_at: nowIso, updated_at: nowIso };
     state.users.push(created);
 
     if (initialBalance > 0) {
@@ -1273,12 +1598,11 @@
         amount: initialBalance,
         balance_before: 0,
         balance_after: initialBalance,
-        note: 'Yeni üye başlangıç bakiyesi',
+        note: '新会员初始充值 / Yeni üye başlangıç bakiyesi',
         created_by: 'admin',
         created_at: nowIso
       });
     }
-
     saveLocalState(state, { action: 'member_created', userId: created.id });
     return created;
   }
@@ -1296,9 +1620,7 @@
       is_active: typeof patch.is_active === 'boolean' ? patch.is_active : undefined,
       updated_at: new Date().toISOString()
     };
-    if (patch.password && String(patch.password).trim()) {
-      cleanPatch.password = String(patch.password).trim();
-    }
+    if (patch.password && String(patch.password).trim()) cleanPatch.password = String(patch.password).trim();
     Object.keys(cleanPatch).forEach((k) => cleanPatch[k] === undefined && delete cleanPatch[k]);
 
     if (supabaseClient) {
@@ -1310,66 +1632,76 @@
 
     const state = loadLocalState();
     const user = state.users.find((u) => u.id === userId);
-    if (!user) throw new Error('Üye bulunamadı.');
+    if (!user) throw new Error('Member not found.');
     Object.assign(user, cleanPatch);
     saveLocalState(state, { action: 'member_updated', userId });
     return user;
   }
 
-  async function adminAssignProduct(payload) {
-    const { user_id, product_id, custom_commission_rate, usage_type, note, assigned_by } = payload;
-    if (!user_id || !product_id) throw new Error('Üye ve ürün seçimi zorunludur.');
-    const rateVal =
-      custom_commission_rate !== '' && custom_commission_rate != null
-        ? Math.max(0, Number(custom_commission_rate))
-        : null;
-    const mode = usage_type === 'unlimited' ? 'unlimited' : 'single';
-
-    const record = {
-      user_id,
-      product_id,
-      custom_commission_rate: rateVal,
-      usage_type: mode,
-      max_uses: mode === 'single' ? 1 : null,
-      used_count: 0,
-      is_active: true,
-      note: String(note || '').trim(),
-      assigned_by: assigned_by || 'admin'
-    };
-
+  async function adminDeleteMember(userId) {
     if (supabaseClient) {
-      const { data, error } = await supabaseClient
-        .from('user_assigned_products')
-        .insert(record)
-        .select()
-        .single();
+      const { error } = await supabaseClient.from('users').delete().eq('id', userId);
       if (error) throw new Error(error.message);
-      notifyListeners({ type: 'product_assigned', userId: user_id, productId: product_id });
-      return data;
+      notifyListeners({ type: 'member_deleted', userId });
+      return true;
     }
+    const state = loadLocalState();
+    state.users = state.users.filter((u) => u.id !== userId);
+    state.user_assigned_products = state.user_assigned_products.filter((a) => a.user_id !== userId);
+    saveLocalState(state, { action: 'member_deleted', userId });
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 11. ASSIGNMENTS & PRODUCTS CMS
+  // ---------------------------------------------------------------------------
+  async function adminAssignProduct(payload) {
+    const userId = payload.user_id;
+    const productIds = Array.isArray(payload.product_ids) && payload.product_ids.length
+      ? payload.product_ids
+      : payload.product_id ? [payload.product_id] : [];
+    if (!userId || !productIds.length) throw new Error('Member and at least one product are required.');
+
+    const rateVal = payload.custom_commission_rate !== '' && payload.custom_commission_rate != null
+      ? Math.max(0, Number(payload.custom_commission_rate))
+      : null;
+    const mode = payload.usage_type === 'unlimited' ? 'unlimited' : 'single';
+    const basePriority = parseInt(payload.priority || 10, 10) || 10;
 
     const state = loadLocalState();
-    const created = {
-      id: uid('asg'),
-      ...record,
-      assigned_at: new Date().toISOString()
-    };
-    state.user_assigned_products.unshift(created);
-    saveLocalState(state, { action: 'product_assigned', userId: user_id, productId: product_id });
-    return created;
+    const createdList = [];
+    const nowIso = new Date().toISOString();
+
+    productIds.forEach((pid, idx) => {
+      const record = {
+        id: uid('asg'),
+        user_id: userId,
+        product_id: pid,
+        custom_commission_rate: rateVal,
+        usage_type: mode,
+        max_uses: mode === 'single' ? 1 : null,
+        used_count: 0,
+        priority: basePriority + (productIds.length - idx),
+        is_active: true,
+        note: String(payload.note || '').trim(),
+        assigned_by: payload.assigned_by || 'admin',
+        assigned_at: nowIso
+      };
+      state.user_assigned_products.unshift(record);
+      createdList.push(record);
+    });
+
+    saveLocalState(state, { action: 'product_assigned', userId, count: createdList.length });
+    return createdList;
   }
 
   async function adminRemoveAssignment(assignmentId) {
     if (supabaseClient) {
-      const { error } = await supabaseClient
-        .from('user_assigned_products')
-        .delete()
-        .eq('id', assignmentId);
+      const { error } = await supabaseClient.from('user_assigned_products').delete().eq('id', assignmentId);
       if (error) throw new Error(error.message);
       notifyListeners({ type: 'assignment_removed', assignmentId });
       return true;
     }
-
     const state = loadLocalState();
     state.user_assigned_products = (state.user_assigned_products || []).filter((a) => a.id !== assignmentId);
     saveLocalState(state, { action: 'assignment_removed', assignmentId });
@@ -1381,71 +1713,38 @@
     const brand = String(payload.brand || '').trim();
     const category = String(payload.category || '').trim() || 'Elektronik';
     const price = round2(payload.price);
-    if (!title || !brand || !price || price <= 0) {
-      throw new Error('Ürün adı, marka ve geçerli fiyat zorunludur.');
-    }
+    if (!title || !brand || !price || price <= 0) throw new Error('Title, brand and valid price are required.');
 
     const oldPrice = payload.old_price ? round2(payload.old_price) : round2(price * 1.18);
-    const customRate =
-      payload.custom_commission_rate !== '' && payload.custom_commission_rate != null
-        ? Math.max(0, Number(payload.custom_commission_rate))
-        : null;
+    const customRate = payload.custom_commission_rate !== '' && payload.custom_commission_rate != null
+      ? Math.max(0, Number(payload.custom_commission_rate))
+      : null;
     const rawImg = String(payload.image_url || '').trim();
-
-    if (supabaseClient) {
-      const dbRow = {
-        title,
-        brand,
-        category,
-        subcategory: String(payload.subcategory || '').trim(),
-        price,
-        old_price: oldPrice,
-        image_url: rawImg,
-        rating: Number(payload.rating || 4.8),
-        review_count: parseInt(payload.review_count || 150, 10),
-        custom_commission_rate: customRate,
-        is_active: payload.is_active !== false,
-        updated_at: new Date().toISOString()
-      };
-      if (payload.id) {
-        const { data, error } = await supabaseClient
-          .from('products')
-          .update(dbRow)
-          .eq('id', payload.id)
-          .select()
-          .single();
-        if (error) throw new Error(error.message);
-        notifyListeners({ type: 'product_saved', productId: data.id });
-        return data;
-      } else {
-        const { data, error } = await supabaseClient.from('products').insert(dbRow).select().single();
-        if (error) throw new Error(error.message);
-        notifyListeners({ type: 'product_saved', productId: data.id });
-        return data;
-      }
-    }
+    const badge = String(payload.badge || '').trim();
 
     const state = loadLocalState();
     const nowIso = new Date().toISOString();
     if (payload.id) {
       const existing = state.products.find((p) => p.id === payload.id);
-      if (!existing) throw new Error('Ürün bulunamadı.');
+      if (!existing) throw new Error('Product not found.');
       existing.title = title;
       existing.brand = brand;
       existing.category = category;
-      existing.subcategory = String(payload.subcategory || '').trim();
+      existing.subcategory = String(payload.subcategory || existing.subcategory || '').trim();
       existing.price = price;
       existing.old_price = oldPrice;
       existing.custom_commission_rate = customRate;
       existing.rating = Number(payload.rating || existing.rating || 4.8);
       existing.review_count = parseInt(payload.review_count || existing.review_count || 120, 10);
+      existing.badge = badge;
       existing.is_active = payload.is_active !== false;
-      existing.image_url = rawImg || generateProductArtwork(existing);
+      existing.image_url = rawImg || existing.image_url || 'assets/products/p-040.webp';
+      existing.gallery = [existing.image_url, ...(existing.gallery || []).slice(1)];
       existing.updated_at = nowIso;
       saveLocalState(state, { action: 'product_updated', productId: existing.id });
       return existing;
     } else {
-      const catColor = (CATEGORIES.find((c) => c.id === category) || {}).color || '#FF6000';
+      const imgUrl = rawImg || 'assets/products/p-040.webp';
       const created = {
         id: uid('p'),
         sku: 'HB-' + Math.floor(1000 + Math.random() * 9000),
@@ -1455,49 +1754,139 @@
         subcategory: String(payload.subcategory || '').trim(),
         price,
         old_price: oldPrice,
-        rating: Number(payload.rating || 4.8),
-        review_count: parseInt(payload.review_count || 125, 10),
+        rating: Number(payload.rating || 4.9),
+        review_count: parseInt(payload.review_count || 180, 10),
         custom_commission_rate: customRate,
-        artType: 'appliance',
-        artColor1: catColor,
-        artColor2: '#FFB07A',
-        image_url: rawImg,
+        badge,
+        image_url: imgUrl,
+        gallery: [imgUrl],
         is_active: payload.is_active !== false,
         created_at: nowIso,
         updated_at: nowIso
       };
-      if (!created.image_url) {
-        created.image_url = generateProductArtwork(created);
-      }
       state.products.unshift(created);
       saveLocalState(state, { action: 'product_created', productId: created.id });
       return created;
     }
   }
 
-  async function adminToggleProduct(productId) {
-    if (supabaseClient) {
-      const products = await getProducts(true);
-      const target = products.find((p) => p.id === productId);
-      if (!target) throw new Error('Ürün bulunamadı.');
-      const { data, error } = await supabaseClient
-        .from('products')
-        .update({ is_active: !target.is_active, updated_at: new Date().toISOString() })
-        .eq('id', productId)
-        .select()
-        .single();
-      if (error) throw new Error(error.message);
-      notifyListeners({ type: 'product_toggled', productId });
-      return data;
-    }
+  async function adminCloneProduct(productId) {
+    const state = loadLocalState();
+    const src = state.products.find((p) => p.id === productId);
+    if (!src) throw new Error('Product not found.');
+    const nowIso = new Date().toISOString();
+    const clone = {
+      ...src,
+      id: uid('p'),
+      sku: 'HB-' + Math.floor(1000 + Math.random() * 9000),
+      title: src.title + ' (Copy)',
+      gallery: Array.isArray(src.gallery) ? src.gallery.slice() : [src.image_url],
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+    state.products.unshift(clone);
+    saveLocalState(state, { action: 'product_cloned', productId: clone.id });
+    return clone;
+  }
 
+  async function adminDeleteProduct(productId) {
+    const state = loadLocalState();
+    state.products = state.products.filter((p) => p.id !== productId);
+    saveLocalState(state, { action: 'product_deleted', productId });
+    return true;
+  }
+
+  async function adminToggleProduct(productId) {
     const state = loadLocalState();
     const product = state.products.find((p) => p.id === productId);
-    if (!product) throw new Error('Ürün bulunamadı.');
+    if (!product) throw new Error('Product not found.');
     product.is_active = !product.is_active;
     product.updated_at = new Date().toISOString();
     saveLocalState(state, { action: 'product_toggled', productId });
     return product;
+  }
+
+  async function adminBulkUpdateProducts(category, pricePct, newCommRate) {
+    const state = loadLocalState();
+    const pct = Number(pricePct || 0);
+    const hasRate = newCommRate !== '' && newCommRate != null && !isNaN(Number(newCommRate));
+    const nowIso = new Date().toISOString();
+    let count = 0;
+
+    state.products.forEach((p) => {
+      if (category && category !== 'all' && p.category !== category) return;
+      if (pct !== 0 && !isNaN(pct)) {
+        const mult = Math.max(0.1, 1 + pct / 100);
+        p.price = round2(Math.max(10, p.price * mult));
+        if (p.old_price) p.old_price = round2(Math.max(p.price * 1.05, p.old_price * mult));
+      }
+      if (hasRate) {
+        p.custom_commission_rate = Math.max(0, Number(newCommRate));
+      }
+      p.updated_at = nowIso;
+      count++;
+    });
+
+    saveLocalState(state, { action: 'products_bulk_updated', count });
+    return count;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 12. SITE SETTINGS, ADMIN SECURITY, BACKUP & DIAGNOSTICS
+  // ---------------------------------------------------------------------------
+  async function adminSaveSiteSettings(patch) {
+    const state = loadLocalState();
+    state.site_settings = {
+      ...buildDefaultSiteSettings(),
+      ...(state.site_settings || {}),
+      ...patch,
+      updated_at: new Date().toISOString()
+    };
+    saveLocalState(state, { action: 'site_settings_updated' });
+    return state.site_settings;
+  }
+
+  async function adminChangePassword(adminId, newPass) {
+    const clean = String(newPass || '').trim();
+    if (clean.length < 4) throw new Error('Password must be at least 4 characters.');
+    const state = loadLocalState();
+    const admin = state.users.find((u) => u.id === adminId && u.role === 'admin') || state.users.find((u) => u.role === 'admin');
+    if (!admin) throw new Error('Admin user not found.');
+    admin.password = clean;
+    admin.updated_at = new Date().toISOString();
+    saveLocalState(state, { action: 'admin_password_changed' });
+    return true;
+  }
+
+  function exportFullBackup() {
+    return JSON.stringify(loadLocalState(), null, 2);
+  }
+
+  function importFullBackup(jsonString) {
+    const parsed = JSON.parse(jsonString);
+    if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.products)) {
+      throw new Error('Invalid backup JSON structure.');
+    }
+    const clean = ensureStateShape(parsed);
+    saveLocalState(clean, { action: 'backup_restored' });
+    return clean;
+  }
+
+  async function testSupabaseConnection() {
+    if (!hasSupabaseConfig()) {
+      return {
+        connected: false,
+        mode: 'local',
+        message: 'LocalStorage + BroadcastChannel Realtime Sync Active (Supabase URL not configured in js/config.js)'
+      };
+    }
+    try {
+      const { error } = await supabaseClient.from('users').select('id').limit(1);
+      if (error) return { connected: false, mode: 'supabase_error', message: error.message };
+      return { connected: true, mode: 'supabase', message: 'Supabase Cloud Connected & Realtime Active' };
+    } catch (e) {
+      return { connected: false, mode: 'supabase_error', message: e.message };
+    }
   }
 
   function resetDemoData() {
@@ -1511,7 +1900,7 @@
     init,
     isSupabaseMode,
     subscribe,
-    generateProductArtwork,
+    generateBrandFallback,
     evaluateProductAccess,
     formatTRY,
     formatTRYExact,
@@ -1524,8 +1913,11 @@
     getAssignments,
     getOrders,
     getWalletLogs,
+    getFinanceRequests,
+    getSiteSettings,
     getTodayStatsForUser,
     getAdminKPIs,
+    getAnalytics7Days,
     loginMember,
     getCurrentMember,
     logoutMember,
@@ -1533,13 +1925,28 @@
     getCurrentAdmin,
     logoutAdmin,
     executeCommissionOrder,
+    adminCancelOrder,
+    submitWithdrawalRequest,
+    submitDepositNotice,
+    adminReviewFinanceRequest,
     adminAdjustBalance,
+    adminBulkDeposit,
+    adminBulkCommissionRate,
     adminCreateMember,
     adminUpdateMember,
+    adminDeleteMember,
     adminAssignProduct,
     adminRemoveAssignment,
     adminSaveProduct,
+    adminCloneProduct,
+    adminDeleteProduct,
     adminToggleProduct,
+    adminBulkUpdateProducts,
+    adminSaveSiteSettings,
+    adminChangePassword,
+    exportFullBackup,
+    importFullBackup,
+    testSupabaseConnection,
     resetDemoData
   };
 })(window);

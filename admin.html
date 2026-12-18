@@ -1,484 +1,947 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HepsiKomisyon — Yönetici Kontrol Paneli</title>
+  <title>运营后台管理系统 — HepsiKomisyon</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF5A00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial' font-weight='900' font-size='28' fill='white'%3EHK%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-  <!-- Admin Giriş Ekranı -->
+  <!-- Ambient Executive Glow -->
+  <div class="adm-ambient" aria-hidden="true">
+    <div class="adm-orb orb-1"></div>
+    <div class="adm-orb orb-2"></div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- ADMIN LOGIN SCREEN                                                     -->
+  <!-- ====================================================================== -->
   <section id="adminLoginView" class="admin-login-screen">
-    <div class="admin-login-card">
-      <div class="al-brand">
-        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
-        <span class="al-badge">ADMIN PANELİ</span>
+    <div class="login-lang-top">
+      <div class="adm-lang-switcher" role="group" aria-label="Language">
+        <button type="button" class="adm-lang-btn active" data-lang-btn="zh-CN">🇨🇳 简体中文</button>
+        <button type="button" class="adm-lang-btn" data-lang-btn="tr">🇹🇷 Türkçe</button>
+        <button type="button" class="adm-lang-btn" data-lang-btn="en">🇬🇧 English</button>
       </div>
-      <div class="hb-five-stripe" aria-hidden="true">
-        <span style="background:#FF6000"></span>
-        <span style="background:#49C5B1"></span>
-        <span style="background:#7723DB"></span>
-        <span style="background:#57B947"></span>
-        <span style="background:#5D196A"></span>
+    </div>
+
+    <div class="admin-login-card">
+      <div class="al-top">
+        <div class="al-logo-row">
+          <span class="adm-emblem">HK</span>
+          <div>
+            <strong class="al-brand-title" data-i18n="brand.admin_title">运营后台管理系统</strong>
+            <span class="al-brand-sub" data-i18n="brand.admin_subtitle">商城佣金与资金控制中心</span>
+          </div>
+        </div>
+        <span class="gold-pill" data-i18n="admin.login_badge">运营后台</span>
+      </div>
+      <div class="five-stripe-bar" aria-hidden="true">
+        <span style="background:#FF5A00"></span>
+        <span style="background:#FFD166"></span>
+        <span style="background:#00C853"></span>
+        <span style="background:#7C3AED"></span>
+        <span style="background:#F43F5E"></span>
       </div>
 
       <div class="al-body">
-        <h1>Yönetici Girişi</h1>
-        <p>Üyeleri, bakiyeleri, ürün kataloğunu ve özel ürün atamalarını tek merkezden yönetin.</p>
+        <h1 data-i18n="admin.login_title">管理员登录</h1>
+        <p data-i18n="admin.login_sub">一站式掌控会员资产、专属派单、商品库与提现充值审核</p>
 
-        <form id="adminLoginForm">
+        <form id="adminLoginForm" class="adm-form">
           <div class="fg">
-            <label for="adminUsername">Yönetici Kullanıcı Adı</label>
-            <input type="text" id="adminUsername" placeholder="admin" required autocomplete="username">
+            <label for="adminUsername" data-i18n="admin.login_user">管理员账号</label>
+            <input type="text" id="adminUsername" required placeholder="admin" autocomplete="username">
           </div>
           <div class="fg">
-            <label for="adminPassword">Şifre</label>
-            <input type="password" id="adminPassword" placeholder="••••••" required autocomplete="current-password">
+            <label for="adminPassword" data-i18n="admin.login_pass">管理密码</label>
+            <input type="password" id="adminPassword" required placeholder="••••••" autocomplete="current-password">
           </div>
           <div id="adminLoginError" class="err-box hidden"></div>
-          <button type="submit" class="btn-orange btn-full" id="adminLoginSubmitBtn">Panele Giriş Yap</button>
+          <button type="submit" class="btn-sunset btn-full" id="adminLoginSubmitBtn" data-i18n="admin.login_btn">安全登录后台</button>
         </form>
 
-        <div class="al-demo-hint">
-          <span>Demo Giriş: <strong>admin / 123456</strong></span>
-          <button type="button" class="btn-link" id="fillAdminDemoBtn">Otomatik Doldur</button>
+        <div class="al-demo-row">
+          <span data-i18n="admin.login_demo">默认演示账号：admin / 123456</span>
+          <button type="button" class="btn-text-gold" id="fillAdminDemoBtn" data-i18n="admin.login_autofill">一键填充</button>
         </div>
-        <div class="al-back">
-          <a href="index.html">← Vitrin Sayfasına Dön (index.html)</a>
+
+        <div class="al-footer-link">
+          <a href="index.html">← <span data-i18n="admin.back_store">前往前台商城</span></a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Ana Admin Dashboard -->
+  <!-- ====================================================================== -->
+  <!-- EXECUTIVE COMMAND CENTER SHELL (8 MODULES)                             -->
+  <!-- ====================================================================== -->
   <div id="adminDashboardView" class="admin-shell hidden">
-    <header class="admin-header">
-      <div class="admin-header-inner">
-        <div class="ah-left">
-          <span class="brand-wordmark small">hepsi<span class="brand-accent">komisyon</span></span>
-          <span class="al-badge">YÖNETİCİ</span>
-          <span id="adminSyncBadge" class="sync-pill">● Anlık Senkron</span>
-        </div>
-        <div class="ah-right">
-          <a href="index.html" target="_blank" class="btn-outline" rel="noopener">🛍️ Vitrini Aç</a>
-          <button type="button" class="btn-outline" id="resetDemoBtn">↺ Demo Sıfırla</button>
-          <button type="button" class="btn-dark" id="adminLogoutBtn">Çıkış Yap</button>
-        </div>
-      </div>
-      <div class="hb-five-stripe" aria-hidden="true">
-        <span style="background:#FF6000"></span>
-        <span style="background:#49C5B1"></span>
-        <span style="background:#7723DB"></span>
-        <span style="background:#57B947"></span>
-        <span style="background:#5D196A"></span>
-      </div>
-    </header>
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
 
-    <main class="admin-main">
-      <!-- KPI Özet Kartları -->
-      <section class="kpi-grid" aria-label="Özet İstatistikler">
-        <div class="kpi-card">
-          <span class="kpi-label">Toplam Üye</span>
-          <strong class="kpi-value" id="kpiTotalMembers">0</strong>
-          <span class="kpi-sub">Aktif üye hesapları</span>
+    <!-- Collapsible Glass Sidebar -->
+    <aside class="adm-sidebar" id="admSidebar" data-lenis-prevent>
+      <div class="sb-brand">
+        <span class="adm-emblem">HK</span>
+        <div class="sb-brand-text">
+          <strong data-i18n="brand.admin_title">运营后台管理系统</strong>
+          <span data-i18n="brand.admin_subtitle">商城佣金与资金控制中心</span>
         </div>
-        <div class="kpi-card accent-orange">
-          <span class="kpi-label">Toplam Üye Bakiyesi</span>
-          <strong class="kpi-value" id="kpiTotalBalance">₺0</strong>
-          <span class="kpi-sub">Sistemdeki güncel bakiye</span>
-        </div>
-        <div class="kpi-card accent-green">
-          <span class="kpi-label">Toplam Dağıtılan Komisyon</span>
-          <strong class="kpi-value" id="kpiTotalCommission">₺0</strong>
-          <span class="kpi-sub">Doğrudan bakiyeye işlenen</span>
-        </div>
-        <div class="kpi-card accent-teal">
-          <span class="kpi-label">Bugünkü İşlem Adedi</span>
-          <strong class="kpi-value" id="kpiTodayOrders">0</strong>
-          <span class="kpi-sub">Anında onaylanan sipariş</span>
-        </div>
-        <div class="kpi-card accent-purple">
-          <span class="kpi-label">Aktif Özel Atamalar</span>
-          <strong class="kpi-value" id="kpiActiveAssignments">0</strong>
-          <span class="kpi-sub">Üyelere tanımlı özel ürünler</span>
-        </div>
-      </section>
+        <button type="button" class="sb-collapse-btn" id="sbCollapseBtn" title="Toggle">⇄</button>
+      </div>
 
-      <!-- Sekme Navigasyonu -->
-      <nav class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab active" data-tab="members" id="adminTabMembers">
-          👥 Sekme 1 · Üyeler & Bakiye Yönetimi
+      <nav class="sb-nav" role="tablist">
+        <div class="sb-group-lbl" data-i18n="nav.group_core">核心运营</div>
+        <button type="button" class="sb-item active" data-module="dashboard" id="navDashboard">
+          <span class="sb-ico">📊</span>
+          <span class="sb-txt" data-i18n="nav.dashboard">数据概览</span>
         </button>
-        <button type="button" class="admin-tab" data-tab="products" id="adminTabProducts">
-          📦 Sekme 2 · Ürün Kataloğu Yönetimi
+        <button type="button" class="sb-item" data-module="members" id="navMembers">
+          <span class="sb-ico">👥</span>
+          <span class="sb-txt" data-i18n="nav.members">会员管理</span>
         </button>
-        <button type="button" class="admin-tab" data-tab="logs" id="adminTabLogs">
-          📊 Sekme 3 · Canlı Sipariş & Bakiye Logları
+        <button type="button" class="sb-item" data-module="assignments" id="navAssignments">
+          <span class="sb-ico">🎯</span>
+          <span class="sb-txt" data-i18n="nav.assignments">专属派单</span>
+        </button>
+
+        <div class="sb-group-lbl" data-i18n="nav.group_trade">资金与商品</div>
+        <button type="button" class="sb-item" data-module="products" id="navProducts">
+          <span class="sb-ico">🛍️</span>
+          <span class="sb-txt" data-i18n="nav.products">商品库管理</span>
+        </button>
+        <button type="button" class="sb-item" data-module="finance" id="navFinance">
+          <span class="sb-ico">💳</span>
+          <span class="sb-txt" data-i18n="nav.finance">提现与充值审核</span>
+          <span class="sb-badge-red hidden tabular" id="navPendingBadge">0</span>
+        </button>
+        <button type="button" class="sb-item" data-module="logs" id="navLogs">
+          <span class="sb-ico">📑</span>
+          <span class="sb-txt" data-i18n="nav.logs">订单与资金明细</span>
+        </button>
+
+        <div class="sb-group-lbl" data-i18n="nav.group_config">配置与系统</div>
+        <button type="button" class="sb-item" data-module="cms" id="navCms">
+          <span class="sb-ico">🎨</span>
+          <span class="sb-txt" data-i18n="nav.cms">站点与轮播设置</span>
+        </button>
+        <button type="button" class="sb-item" data-module="system" id="navSystem">
+          <span class="sb-ico">⚙️</span>
+          <span class="sb-txt" data-i18n="nav.system">系统设置与备份</span>
         </button>
       </nav>
 
-      <!-- SEKME 1: ÜYELER & BAKİYE YÖNETİMİ -->
-      <section id="panelMembers" class="tab-panel">
-        <div class="panel-toolbar">
-          <div class="pt-left">
-            <input type="text" id="memberSearchInput" class="input-search" placeholder="Üye adı, kullanıcı adı veya telefon ara...">
+      <div class="sb-footer">
+        <a href="index.html" target="_blank" rel="noopener" class="sb-store-btn">
+          <span>🌐</span>
+          <span class="sb-txt" data-i18n="admin.back_store">前往前台商城</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="adm-content-col">
+      <!-- Top Liquid Glass Executive Command Bar -->
+      <header class="adm-topbar">
+        <div class="tb-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+          <div class="tb-search-wrap">
+            <span>🔍</span>
+            <input type="text" id="globalQuickSearch" data-i18n-placeholder="admin.quick_search" placeholder="快速搜索会员、订单或商品...">
           </div>
-          <div class="pt-right">
-            <button type="button" class="btn-orange" id="openNewMemberModalBtn">+ Yeni Üye Ekle</button>
-          </div>
+          <span id="adminSyncBadge" class="adm-sync-pill">
+            <span class="sync-dot"></span>
+            <span data-i18n="common.sync_live">实时同步中</span>
+          </span>
         </div>
 
-        <div class="table-card">
-          <div class="table-wrap">
-            <table class="data-table">
+        <div class="tb-right">
+          <!-- Language Switcher (Default zh-CN) -->
+          <div class="adm-lang-switcher" role="group" aria-label="Language">
+            <button type="button" class="adm-lang-btn active" data-lang-btn="zh-CN">🇨🇳 简体中文</button>
+            <button type="button" class="adm-lang-btn" data-lang-btn="tr">🇹🇷 Türkçe</button>
+            <button type="button" class="adm-lang-btn" data-lang-btn="en">🇬🇧 English</button>
+          </div>
+          <button type="button" class="btn-glass-sm" id="adminLogoutBtn" data-i18n="admin.logout">退出登录</button>
+        </div>
+      </header>
+
+      <div class="five-stripe-bar" aria-hidden="true">
+        <span style="background:#FF5A00"></span>
+        <span style="background:#FFD166"></span>
+        <span style="background:#00C853"></span>
+        <span style="background:#7C3AED"></span>
+        <span style="background:#F43F5E"></span>
+      </div>
+
+      <!-- Module Viewport -->
+      <main class="adm-main">
+        <!-- ================================================================ -->
+        <!-- MODULE 1: DASHBOARD & LIVE ANALYTICS (数据概览)                   -->
+        <!-- ================================================================ -->
+        <section class="adm-module active" id="mod-dashboard">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="dash.title">数据概览</h1>
+              <p data-i18n="dash.subtitle">实时监控平台会员规模、资金池、佣金产出与待审核事项</p>
+            </div>
+            <div class="mod-actions">
+              <button type="button" class="btn-sunset" id="dashQuickAddMemberBtn">＋ <span data-i18n="mem.add_btn">新增会员</span></button>
+              <button type="button" class="btn-purple" id="dashQuickAssignBtn">🎯 <span data-i18n="asg.submit_btn">派发商品</span></button>
+            </div>
+          </div>
+
+          <!-- 6 Jewel KPI Cards (Zero-layout-thrash 3D Tilt) -->
+          <div class="kpi-grid-6">
+            <div class="kpi-card kpi-blue tilt-card">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_members">总会员数</span><span class="kpi-ico">👥</span></div>
+              <strong class="kpi-val tabular" id="kpiTotalMembers">0</strong>
+              <span class="kpi-sub" data-i18n="dash.kpi_members_sub">当前平台活跃注册会员</span>
+            </div>
+            <div class="kpi-card kpi-sunset tilt-card">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_balance">活跃余额资金池</span><span class="kpi-ico">💰</span></div>
+              <strong class="kpi-val tabular" id="kpiTotalBalance">₺0</strong>
+              <span class="kpi-sub" data-i18n="dash.kpi_balance_sub">可用余额 + 冻结余额总计</span>
+            </div>
+            <div class="kpi-card kpi-emerald tilt-card">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_commission">累计发放佣金</span><span class="kpi-ico">📈</span></div>
+              <strong class="kpi-val tabular" id="kpiTotalCommission">₺0</strong>
+              <span class="kpi-sub" data-i18n="dash.kpi_commission_sub">已实时入账的佣金总额</span>
+            </div>
+            <div class="kpi-card kpi-gold tilt-card">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_today_vol">今日订单成交额</span><span class="kpi-ico">⚡</span></div>
+              <strong class="kpi-val tabular" id="kpiTodayVolume">₺0</strong>
+              <span class="kpi-sub tabular" id="kpiTodayOrdersSub">0</span>
+            </div>
+            <div class="kpi-card kpi-ruby tilt-card" id="kpiPendingCard" style="cursor:pointer;">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_pending_req">待审核提现/充值</span><span class="kpi-ico">🔔</span></div>
+              <strong class="kpi-val tabular" id="kpiPendingReq">0</strong>
+              <span class="kpi-sub" data-i18n="dash.kpi_pending_sub">请尽快前往审核队列处理</span>
+            </div>
+            <div class="kpi-card kpi-purple tilt-card">
+              <div class="tilt-glare"></div>
+              <div class="kpi-top"><span class="kpi-lbl" data-i18n="dash.kpi_assignments">进行中专属派单</span><span class="kpi-ico">🎯</span></div>
+              <strong class="kpi-val tabular" id="kpiActiveAssignments">0</strong>
+              <span class="kpi-sub" data-i18n="dash.kpi_assignments_sub">当前生效的定向任务商品</span>
+            </div>
+          </div>
+
+          <!-- Analytics Grid: 7-Day SVG Chart + Top Members + Recent Activity -->
+          <div class="dash-grid">
+            <div class="glass-panel span-2">
+              <div class="panel-head">
+                <h2 data-i18n="dash.chart_title">近 7 日订单成交额与佣金趋势</h2>
+                <div class="chart-legend">
+                  <span class="lg-item"><i style="background:#FF5A00"></i><span data-i18n="dash.chart_volume">订单成交额</span></span>
+                  <span class="lg-item"><i style="background:#00C853"></i><span data-i18n="dash.chart_commission">佣金收益</span></span>
+                </div>
+              </div>
+              <div id="analytics7DayChart" class="svg-chart-box"></div>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head">
+                <h2 data-i18n="dash.top_members">佣金收益排行榜</h2>
+              </div>
+              <div id="topMembersList" class="rank-list"></div>
+            </div>
+
+            <div class="glass-panel span-3">
+              <div class="panel-head">
+                <h2 data-i18n="dash.recent_activity">最新实时交易动态</h2>
+              </div>
+              <div id="recentActivityList" class="activity-feed"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- MODULE 2: MEMBERS & BALANCE MANAGEMENT (会员管理)                 -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-members">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="mem.title">会员管理</h1>
+              <p data-i18n="mem.subtitle">管理会员资料、余额充值/扣除、冻结余额、VIP等级与商品访问权限</p>
+            </div>
+            <div class="mod-actions">
+              <button type="button" class="btn-sunset" id="openCreateMemberBtn">＋ <span data-i18n="mem.add_btn">新增会员</span></button>
+            </div>
+          </div>
+
+          <!-- Filter & Bulk Bar -->
+          <div class="filter-bar glass-panel">
+            <input type="text" id="memberSearchInput" class="adm-input flex-1" data-i18n-placeholder="mem.search_ph" placeholder="搜索用户名、姓名、手机号...">
+            <select id="memberModeFilter" class="adm-select">
+              <option value="all" data-i18n="mem.filter_all_modes">全部访问权限</option>
+              <option value="hybrid" data-i18n="mode.hybrid">混合模式（余额区间+专属派单）</option>
+              <option value="balance_range" data-i18n="mode.balance_range">仅限余额区间</option>
+              <option value="assigned_only" data-i18n="mode.assigned_only">仅限专属派单</option>
+            </select>
+            <select id="memberStatusFilter" class="adm-select">
+              <option value="all" data-i18n="mem.filter_all_status">全部账号状态</option>
+              <option value="active" data-i18n="status.active">正常</option>
+              <option value="inactive" data-i18n="status.inactive">已禁用</option>
+            </select>
+          </div>
+
+          <div id="memberBulkBar" class="bulk-bar hidden">
+            <strong id="bulkSelectedCount">0</strong>
+            <div class="bulk-actions">
+              <button type="button" class="btn-emerald-sm" id="bulkDepositBtn" data-i18n="mem.bulk_deposit">批量充值余额</button>
+              <button type="button" class="btn-purple-sm" id="bulkRateBtn" data-i18n="mem.bulk_rate">批量调整佣金比例</button>
+            </div>
+          </div>
+
+          <div class="glass-panel table-wrap" data-lenis-prevent>
+            <table class="adm-table">
               <thead>
                 <tr>
-                  <th>Üye</th>
-                  <th>Bakiye</th>
-                  <th>Komisyon</th>
-                  <th>Günlük Hak</th>
-                  <th>Erişim Modu & Aralık</th>
-                  <th>Özel Atama</th>
-                  <th>Durum</th>
-                  <th style="min-width:290px;">Hızlı İşlemler</th>
+                  <th style="width:36px"><input type="checkbox" id="selectAllMembersCb"></th>
+                  <th data-i18n="mem.col_member">会员信息</th>
+                  <th data-i18n="mem.col_balance">账户余额 / 冻结余额</th>
+                  <th data-i18n="mem.col_commission">累计佣金 / 佣金比例</th>
+                  <th data-i18n="mem.col_access">商品访问权限 & 价格区间</th>
+                  <th data-i18n="mem.col_limit">每日订单上限</th>
+                  <th data-i18n="mem.col_status">账号状态</th>
+                  <th data-i18n="common.actions">操作</th>
                 </tr>
               </thead>
               <tbody id="membersTableBody"></tbody>
             </table>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- SEKME 2: ÜRÜN KATALOĞU YÖNETİMİ -->
-      <section id="panelProducts" class="tab-panel hidden">
-        <div class="panel-toolbar">
-          <div class="pt-left">
-            <input type="text" id="productSearchInput" class="input-search" placeholder="Ürün adı veya marka ara...">
-            <select id="productCatFilter" class="input-select">
-              <option value="">Tüm Kategoriler</option>
-            </select>
+        <!-- ================================================================ -->
+        <!-- MODULE 3: EXCLUSIVE ASSIGNMENTS CENTER (专属派单)                 -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-assignments">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="asg.title">专属派单</h1>
+              <p data-i18n="asg.subtitle">为指定会员定向派发高佣商品，支持批量多选、优先级排序与自定义佣金比例</p>
+            </div>
           </div>
-          <div class="pt-right">
-            <button type="button" class="btn-orange" id="openNewProductModalBtn">+ Yeni Ürün Ekle</button>
-          </div>
-        </div>
 
-        <div class="table-card">
-          <div class="table-wrap">
-            <table class="data-table">
+          <div class="asg-layout">
+            <!-- Assignment Creator -->
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="asg.form_title">新建专属派单任务</h2></div>
+              <form id="assignmentCreateForm" class="adm-form">
+                <div class="fg">
+                  <label for="asgMemberSelect" data-i18n="asg.select_member">目标会员</label>
+                  <select id="asgMemberSelect" class="adm-select" required></select>
+                </div>
+                <div class="fg">
+                  <label data-i18n="asg.select_products">选择要派发的商品（可多选）</label>
+                  <input type="text" id="asgProductSearch" class="adm-input" data-i18n-placeholder="asg.search_product_ph" placeholder="输入商品名或品牌快速筛选...">
+                  <div id="asgProductPicker" class="product-picker-box" data-lenis-prevent></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="fg">
+                    <label for="asgCustomRate" data-i18n="asg.custom_rate">专属佣金比例 (%)</label>
+                    <input type="number" id="asgCustomRate" class="adm-input tabular" step="0.1" min="0" max="100" data-i18n-placeholder="asg.custom_rate_ph" placeholder="如 12">
+                  </div>
+                  <div class="fg">
+                    <label for="asgUsageType" data-i18n="asg.usage_type">有效次数</label>
+                    <select id="asgUsageType" class="adm-select">
+                      <option value="single" data-i18n="common.single_use">单次有效</option>
+                      <option value="unlimited" data-i18n="common.unlimited">不限次数</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="fg">
+                    <label for="asgPriority" data-i18n="asg.priority">展示优先级</label>
+                    <input type="number" id="asgPriority" class="adm-input tabular" value="20" min="1" max="999">
+                  </div>
+                  <div class="fg">
+                    <label for="asgNote" data-i18n="common.note">备注说明</label>
+                    <input type="text" id="asgNote" class="adm-input" data-i18n-placeholder="asg.note_ph" placeholder="VIP 冲刺专属任务">
+                  </div>
+                </div>
+                <button type="submit" class="btn-purple btn-full" id="asgSubmitBtn" data-i18n="asg.submit_btn">派发商品</button>
+              </form>
+            </div>
+
+            <!-- Assignments Table -->
+            <div class="glass-panel">
+              <div class="panel-head">
+                <h2 data-i18n="asg.list_title">全平台专属派单列表</h2>
+                <select id="asgFilterMember" class="adm-select sm"></select>
+              </div>
+              <div class="table-wrap" data-lenis-prevent>
+                <table class="adm-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="asg.col_member">所属会员</th>
+                      <th data-i18n="asg.col_product">派发商品</th>
+                      <th data-i18n="asg.col_rate">专属佣金比例</th>
+                      <th data-i18n="asg.col_usage">使用规则 / 进度</th>
+                      <th data-i18n="asg.col_priority">优先级</th>
+                      <th data-i18n="common.status">状态</th>
+                      <th data-i18n="common.actions">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="assignmentsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- MODULE 4: PRODUCT CATALOG & VISUAL CMS (商品库管理)               -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-products">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="prod.title">商品库管理</h1>
+              <p data-i18n="prod.subtitle">全面管理商城商品目录、真实商品主图、折扣定价与批量调价调佣</p>
+            </div>
+            <div class="mod-actions">
+              <button type="button" class="btn-glass" id="openBulkProductBtn">⚡ <span data-i18n="prod.bulk_btn">批量调价 / 调佣</span></button>
+              <button type="button" class="btn-sunset" id="openCreateProductBtn">＋ <span data-i18n="prod.add_btn">新增商品</span></button>
+            </div>
+          </div>
+
+          <div class="filter-bar glass-panel">
+            <input type="text" id="productSearchInput" class="adm-input flex-1" data-i18n-placeholder="prod.search_ph" placeholder="搜索商品标题、SKU、品牌或分类...">
+            <select id="productCategoryFilter" class="adm-select"></select>
+          </div>
+
+          <div class="glass-panel table-wrap" data-lenis-prevent>
+            <table class="adm-table">
               <thead>
                 <tr>
-                  <th>Ürün</th>
-                  <th>Kategori</th>
-                  <th>Fiyat / Eski Fiyat</th>
-                  <th>Özel Komisyon</th>
-                  <th>Durum</th>
-                  <th>İşlem</th>
+                  <th data-i18n="prod.col_product">商品信息</th>
+                  <th data-i18n="prod.col_cat">分类</th>
+                  <th data-i18n="prod.col_price">售价 / 原价</th>
+                  <th data-i18n="prod.col_rate">专属佣金</th>
+                  <th data-i18n="prod.col_badge">营销标签</th>
+                  <th data-i18n="common.status">状态</th>
+                  <th data-i18n="common.actions">操作</th>
                 </tr>
               </thead>
               <tbody id="productsTableBody"></tbody>
             </table>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- SEKME 3: CANLI SİPARİŞ & BAKİYE LOGLARI -->
-      <section id="panelLogs" class="tab-panel hidden">
-        <div class="panel-toolbar">
-          <div class="pt-left filter-row">
-            <select id="logMemberFilter" class="input-select">
-              <option value="">Tüm Üyeler</option>
+        <!-- ================================================================ -->
+        <!-- MODULE 5: WITHDRAWALS & DEPOSITS APPROVAL (提现与充值审核)        -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-finance">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="fin.title">提现与充值审核</h1>
+              <p data-i18n="fin.subtitle">实时审核会员发起的提现申请与充值通知，通过或驳回将原子化更新账户资金</p>
+            </div>
+          </div>
+
+          <div class="subtabs-bar" id="financeFilterTabs">
+            <button type="button" class="subtab-btn active" data-fin-filter="all" data-i18n="fin.tab_all">全部申请</button>
+            <button type="button" class="subtab-btn" data-fin-filter="pending" data-i18n="fin.tab_pending">仅看待审核</button>
+            <button type="button" class="subtab-btn" data-fin-filter="withdrawal" data-i18n="fin.tab_withdraw">提现审核</button>
+            <button type="button" class="subtab-btn" data-fin-filter="deposit" data-i18n="fin.tab_deposit">充值审核</button>
+          </div>
+
+          <div class="glass-panel table-wrap" data-lenis-prevent>
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th data-i18n="fin.col_req">申请单号 / 类型</th>
+                  <th data-i18n="fin.col_member">申请会员</th>
+                  <th data-i18n="fin.col_amount">申请金额</th>
+                  <th data-i18n="fin.col_account">收款/打款信息</th>
+                  <th data-i18n="fin.col_status">审核状态</th>
+                  <th data-i18n="common.created_at">创建时间</th>
+                  <th data-i18n="common.actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="financeTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- MODULE 6: ORDERS & FINANCIAL LEDGER (订单与资金明细)              -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-logs">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="logs.title">订单与资金明细</h1>
+              <p data-i18n="logs.subtitle">完整追踪每一笔抢购订单、本金即时退还、佣金收益与管理员资金操作</p>
+            </div>
+            <div class="mod-actions">
+              <button type="button" class="btn-emerald" id="exportCsvBtn">📥 <span data-i18n="logs.export_csv">导出CSV报表</span></button>
+            </div>
+          </div>
+
+          <div class="subtabs-bar" id="logsSubtabs">
+            <button type="button" class="subtab-btn active" data-log-subtab="orders" data-i18n="logs.subtab_orders">订单记录</button>
+            <button type="button" class="subtab-btn" data-log-subtab="wallet" data-i18n="logs.subtab_wallet">资金流水日志</button>
+          </div>
+
+          <div class="filter-bar glass-panel">
+            <select id="logMemberFilter" class="adm-select"></select>
+            <select id="logTypeFilter" class="adm-select">
+              <option value="all" data-i18n="logs.filter_type">全部流水类型</option>
+              <option value="commission" data-i18n="log.commission">佣金收益</option>
+              <option value="principal_refund" data-i18n="log.principal_refund">本金即时退还</option>
+              <option value="admin_deposit" data-i18n="log.admin_deposit">管理员充值</option>
+              <option value="admin_withdraw" data-i18n="log.admin_withdraw">管理员扣款</option>
+              <option value="freeze" data-i18n="log.freeze">冻结余额</option>
+              <option value="unfreeze" data-i18n="log.unfreeze">解冻余额</option>
+              <option value="withdrawal_approved" data-i18n="log.withdrawal_approved">提现审核通过</option>
+              <option value="deposit_approved" data-i18n="log.deposit_approved">充值审核入账</option>
             </select>
-            <select id="logTypeFilter" class="input-select">
-              <option value="all">Tüm İşlem Türleri</option>
-              <option value="commission">Komisyon Kazancı</option>
-              <option value="principal_refund">Ana Tutar İade</option>
-              <option value="admin_deposit">Admin Yükleme</option>
-              <option value="admin_withdraw">Admin Düşüm</option>
-            </select>
-            <input type="date" id="logDateFrom" class="input-select" aria-label="Başlangıç tarihi">
-            <input type="date" id="logDateTo" class="input-select" aria-label="Bitiş tarihi">
-            <button type="button" class="btn-outline" id="clearLogFiltersBtn">Temizle</button>
-          </div>
-        </div>
-
-        <div class="logs-split-grid">
-          <div class="table-card">
-            <div class="card-header-bar">
-              <h3>Tamamlanan Komisyon Siparişleri</h3>
-              <span class="count-chip" id="ordersCountChip">0</span>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table compact">
-                <thead>
-                  <tr>
-                    <th>Tarih / Sipariş No</th>
-                    <th>Üye</th>
-                    <th>Ürün</th>
-                    <th>Tutar (İade)</th>
-                    <th>Komisyon</th>
-                    <th>Yeni Bakiye</th>
-                  </tr>
-                </thead>
-                <tbody id="ordersTableBody"></tbody>
-              </table>
-            </div>
+            <input type="date" id="logDateFrom" class="adm-input" data-i18n-title="logs.date_from">
+            <input type="date" id="logDateTo" class="adm-input" data-i18n-title="logs.date_to">
           </div>
 
-          <div class="table-card">
-            <div class="card-header-bar">
-              <h3>Bakiye & Komisyon Hareketleri (wallet_logs)</h3>
-              <span class="count-chip" id="walletLogsCountChip">0</span>
+          <div id="ordersTablePanel" class="glass-panel table-wrap" data-lenis-prevent>
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th data-i18n="logs.col_order">订单编号</th>
+                  <th data-i18n="logs.col_member">会员</th>
+                  <th data-i18n="logs.col_product">商品名称</th>
+                  <th data-i18n="logs.col_price">本金（即时退还）</th>
+                  <th data-i18n="logs.col_comm">佣金收益</th>
+                  <th data-i18n="logs.col_bal">余额变化</th>
+                  <th data-i18n="common.status">状态</th>
+                  <th data-i18n="common.actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="walletLogsTablePanel" class="glass-panel table-wrap hidden" data-lenis-prevent>
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th data-i18n="common.created_at">创建时间</th>
+                  <th data-i18n="logs.col_member">会员</th>
+                  <th data-i18n="logs.col_type">流水类型</th>
+                  <th data-i18n="common.amount">金额</th>
+                  <th data-i18n="logs.col_before_after">变动前 → 变动后</th>
+                  <th data-i18n="common.note">备注说明</th>
+                  <th data-i18n="logs.col_operator">操作来源</th>
+                </tr>
+              </thead>
+              <tbody id="walletLogsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- MODULE 7: STOREFRONT CMS, BANNERS, VIP & ANNOUNCEMENTS (站点与轮播设置) -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-cms">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="cms.title">站点与轮播设置</h1>
+              <p data-i18n="cms.subtitle">自定义前台商城名称、顶部公告跑马灯、首页焦点轮播图与 VIP 等级规则</p>
             </div>
-            <div class="table-wrap">
-              <table class="data-table compact">
-                <thead>
-                  <tr>
-                    <th>Tarih</th>
-                    <th>Üye</th>
-                    <th>İşlem Türü</th>
-                    <th>Tutar</th>
-                    <th>Önce → Sonra</th>
-                    <th>Açıklama</th>
-                  </tr>
-                </thead>
-                <tbody id="walletLogsTableBody"></tbody>
-              </table>
+            <div class="mod-actions">
+              <button type="button" class="btn-sunset" id="saveCmsSettingsBtn">💾 <span data-i18n="common.save">保存配置</span></button>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+
+          <div class="cms-stack">
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="cms.site_section">商城基础信息与顶部公告</h2></div>
+              <div class="form-row-2">
+                <div class="fg">
+                  <label for="cmsSiteName" data-i18n="cms.site_name">商城主标题</label>
+                  <input type="text" id="cmsSiteName" class="adm-input">
+                </div>
+                <div class="fg">
+                  <label for="cmsSiteTagline" data-i18n="cms.site_tagline">商城副标题</label>
+                  <input type="text" id="cmsSiteTagline" class="adm-input">
+                </div>
+              </div>
+              <div class="fg" style="margin-top:12px;">
+                <label for="cmsAnnouncement" data-i18n="cms.announcement">顶部跑马灯公告内容</label>
+                <input type="text" id="cmsAnnouncement" class="adm-input">
+              </div>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head">
+                <h2 data-i18n="cms.banners_section">首页轮播 Banner 管理</h2>
+                <button type="button" class="btn-glass-sm" id="addBannerSlideBtn">＋ <span data-i18n="cms.add_banner">新增轮播图</span></button>
+              </div>
+              <div id="cmsBannersEditor" class="banners-editor-grid"></div>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="cms.vip_section">VIP 等级默认规则配置</h2></div>
+              <div class="table-wrap">
+                <table class="adm-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="cms.vip_level">VIP 等级</th>
+                      <th data-i18n="cms.vip_rate">默认佣金比例 (%)</th>
+                      <th data-i18n="cms.vip_limit">默认每日订单上限</th>
+                      <th data-i18n="cms.vip_min_bal">建议门槛余额 (₺)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cmsVipTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- MODULE 8: SYSTEM SETTINGS, SECURITY & BACKUP (系统设置与备份)     -->
+        <!-- ================================================================ -->
+        <section class="adm-module hidden" id="mod-system">
+          <div class="mod-head">
+            <div>
+              <h1 data-i18n="sys.title">系统设置与备份</h1>
+              <p data-i18n="sys.subtitle">全局默认参数、维护模式开关、管理员密码安全、JSON 全量备份与云端连接检测</p>
+            </div>
+          </div>
+
+          <div class="sys-grid">
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="sys.global_section">全局运营参数与维护模式</h2></div>
+              <form id="sysGlobalForm" class="adm-form">
+                <div class="form-row-2">
+                  <div class="fg">
+                    <label for="sysDefaultRate" data-i18n="sys.default_rate">全局默认佣金比例 (%)</label>
+                    <input type="number" id="sysDefaultRate" class="adm-input tabular" step="0.1" min="0" max="100">
+                  </div>
+                  <div class="fg">
+                    <label for="sysDefaultLimit" data-i18n="sys.default_limit">全局默认每日订单上限</label>
+                    <input type="number" id="sysDefaultLimit" class="adm-input tabular" min="1" max="999">
+                  </div>
+                </div>
+                <label class="toggle-row">
+                  <div>
+                    <strong data-i18n="sys.maint_mode">维护模式</strong>
+                    <span data-i18n="sys.maint_desc">开启后前台商城将显示系统维护公告页，管理员后台仍可正常访问</span>
+                  </div>
+                  <input type="checkbox" id="sysMaintToggle" class="adm-switch">
+                </label>
+                <div class="fg">
+                  <label for="sysMaintMsg" data-i18n="sys.maint_msg">维护页面提示文案</label>
+                  <input type="text" id="sysMaintMsg" class="adm-input">
+                </div>
+                <button type="submit" class="btn-sunset" data-i18n="common.save">保存配置</button>
+              </form>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="sys.security_section">管理员密码修改</h2></div>
+              <form id="sysPasswordForm" class="adm-form">
+                <div class="fg">
+                  <label for="sysNewPass" data-i18n="sys.new_pass">新管理密码</label>
+                  <input type="password" id="sysNewPass" class="adm-input" minlength="4" required>
+                </div>
+                <div class="fg">
+                  <label for="sysConfirmPass" data-i18n="sys.confirm_pass">确认新密码</label>
+                  <input type="password" id="sysConfirmPass" class="adm-input" minlength="4" required>
+                </div>
+                <button type="submit" class="btn-purple" data-i18n="sys.change_pass_btn">更新管理员密码</button>
+              </form>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="sys.backup_section">数据备份、恢复与重置</h2></div>
+              <div class="sys-btn-stack">
+                <button type="button" class="btn-emerald" id="exportBackupBtn">💾 <span data-i18n="sys.export_json">导出数据备份</span></button>
+                <label class="btn-glass file-btn">
+                  📂 <span data-i18n="sys.import_json">导入恢复</span>
+                  <input type="file" id="importBackupFile" accept=".json" class="hidden">
+                </label>
+                <button type="button" class="btn-ruby" id="resetDemoBtn">↺ <span data-i18n="sys.reset_demo">重置默认演示数据</span></button>
+              </div>
+            </div>
+
+            <div class="glass-panel">
+              <div class="panel-head"><h2 data-i18n="sys.supabase_section">Supabase 云端数据库状态</h2></div>
+              <div id="supabaseStatusBox" class="sb-status-box"></div>
+              <button type="button" class="btn-glass" id="testSupabaseBtn" style="margin-top:12px;" data-i18n="sys.test_conn">测试连接状态</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- MODAL 1: BAKİYE YÜKLE / DÜŞ -->
-  <div class="modal-backdrop hidden" id="balanceModal">
-    <div class="modal-card modal-md">
-      <div class="modal-head">
-        <h3 id="balanceModalTitle">Bakiye İşlemi</h3>
-        <button type="button" class="modal-close" data-close-modal="balanceModal">✕</button>
+  <!-- ====================================================================== -->
+  <!-- MODAL: CREATE / EDIT MEMBER                                            -->
+  <!-- ====================================================================== -->
+  <div class="adm-modal-backdrop hidden" id="memberModal" data-lenis-prevent>
+    <div class="adm-modal" data-lenis-prevent>
+      <div class="adm-modal-head">
+        <h3 id="memberModalTitle" data-i18n="mem.modal_create">新增会员</h3>
+        <button type="button" class="adm-close-x" data-close-modal="memberModal">✕</button>
       </div>
-      <form id="balanceForm" class="modal-body">
-        <input type="hidden" id="balUserId">
-        <div class="info-banner" id="balUserInfo"></div>
-
-        <div class="op-toggle">
-          <button type="button" class="op-btn active" data-op="deposit" id="opDepositBtn">+ Bakiye Yükle</button>
-          <button type="button" class="op-btn" data-op="withdraw" id="opWithdrawBtn">- Bakiye Düş</button>
-        </div>
-
-        <div class="fg">
-          <label>Hızlı Tutar Seçimi</label>
-          <div class="quick-amt-row">
-            <button type="button" class="quick-amt-btn" data-amt="1000">+₺1.000</button>
-            <button type="button" class="quick-amt-btn" data-amt="5000">+₺5.000</button>
-            <button type="button" class="quick-amt-btn" data-amt="10000">+₺10.000</button>
-            <button type="button" class="quick-amt-btn" data-amt="25000">+₺25.000</button>
+      <form id="memberForm" class="adm-form">
+        <input type="hidden" id="mfId">
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="mfUsername" data-i18n="mem.f_username">登录用户名</label>
+            <input type="text" id="mfUsername" class="adm-input" required>
+          </div>
+          <div class="fg">
+            <label for="mfFullName" data-i18n="mem.f_fullname">真实姓名</label>
+            <input type="text" id="mfFullName" class="adm-input" required>
           </div>
         </div>
-
-        <div class="fg">
-          <label for="balAmountInput">Özel Tutar (₺)</label>
-          <input type="number" id="balAmountInput" min="1" step="0.01" placeholder="ör. 10000" required>
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="mfPhone" data-i18n="mem.f_phone">联系电话</label>
+            <input type="text" id="mfPhone" class="adm-input">
+          </div>
+          <div class="fg">
+            <label for="mfPassword" data-i18n="mem.f_password">登录密码</label>
+            <input type="text" id="mfPassword" class="adm-input" data-i18n-placeholder="mem.f_password_keep">
+          </div>
         </div>
-
-        <div class="fg">
-          <label for="balNoteInput">İşlem Notu (Opsiyonel)</label>
-          <input type="text" id="balNoteInput" placeholder="ör. Havale onayı / Bonus yükleme">
+        <div class="form-row-3">
+          <div class="fg" id="mfBalanceWrap">
+            <label for="mfBalance" data-i18n="mem.f_balance">初始账户余额 (₺)</label>
+            <input type="number" id="mfBalance" class="adm-input tabular" value="2500" min="0" step="0.01">
+          </div>
+          <div class="fg">
+            <label for="mfRate" data-i18n="mem.f_rate">佣金比例 (%)</label>
+            <input type="number" id="mfRate" class="adm-input tabular" value="5" min="0" max="100" step="0.1" required>
+          </div>
+          <div class="fg">
+            <label for="mfLimit" data-i18n="mem.f_daily_limit">每日订单上限</label>
+            <input type="number" id="mfLimit" class="adm-input tabular" value="30" min="1" required>
+          </div>
         </div>
-
-        <div class="preview-strip" id="balPreviewStrip"></div>
-        <div id="balErrorBox" class="err-box hidden"></div>
-
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="mfVip" data-i18n="mem.f_vip">VIP 等级</label>
+            <select id="mfVip" class="adm-select">
+              <option value="Standart">Standart</option>
+              <option value="Silver">Silver</option>
+              <option value="Gold">Gold</option>
+              <option value="Platinum">Platinum</option>
+              <option value="Diamond">Diamond</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label for="mfMode" data-i18n="mem.f_access_mode">商品访问权限</label>
+            <select id="mfMode" class="adm-select">
+              <option value="hybrid" data-i18n="mode.hybrid">混合模式（余额区间+专属派单）</option>
+              <option value="balance_range" data-i18n="mode.balance_range">仅限余额区间</option>
+              <option value="assigned_only" data-i18n="mode.assigned_only">仅限专属派单</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="mfMinPrice" data-i18n="mem.f_min_price">最低商品价格 (₺)</label>
+            <input type="number" id="mfMinPrice" class="adm-input tabular" value="0" min="0">
+          </div>
+          <div class="fg">
+            <label for="mfMaxPrice" data-i18n="mem.f_max_price">最高商品价格 (₺)</label>
+            <input type="number" id="mfMaxPrice" class="adm-input tabular" value="100000" min="0">
+          </div>
+        </div>
         <div class="modal-foot">
-          <button type="button" class="btn-outline" data-close-modal="balanceModal">İptal</button>
-          <button type="submit" class="btn-orange" id="balSubmitBtn">İşlemi Onayla</button>
+          <button type="button" class="btn-glass" data-close-modal="memberModal" data-i18n="common.cancel">取消</button>
+          <button type="submit" class="btn-sunset" data-i18n="common.save">保存配置</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL 2: ÜYEYE ÖZEL ÜRÜN ATA -->
-  <div class="modal-backdrop hidden" id="assignModal">
-    <div class="modal-card modal-lg">
-      <div class="modal-head">
-        <h3>Üyeye Özel Ürün Atama</h3>
-        <button type="button" class="modal-close" data-close-modal="assignModal">✕</button>
+  <!-- ====================================================================== -->
+  <!-- MODAL: BALANCE ADJUSTMENT (充值 / 扣除 / 冻结 / 解冻)                   -->
+  <!-- ====================================================================== -->
+  <div class="adm-modal-backdrop hidden" id="balanceModal" data-lenis-prevent>
+    <div class="adm-modal sm" data-lenis-prevent>
+      <div class="adm-modal-head">
+        <h3 data-i18n="bal.modal_title">会员余额资金调度</h3>
+        <button type="button" class="adm-close-x" data-close-modal="balanceModal">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="info-banner" id="assignUserInfo"></div>
+      <div class="bal-member-banner" id="balMemberInfo"></div>
+      <form id="balanceAdjustForm" class="adm-form">
+        <input type="hidden" id="balUserId">
+        <div class="op-grid-4" id="balOpRadios">
+          <button type="button" class="op-pill active" data-bal-op="deposit" data-i18n="bal.op_deposit">余额充值 (+)</button>
+          <button type="button" class="op-pill" data-bal-op="withdraw" data-i18n="bal.op_withdraw">余额扣除 (-)</button>
+          <button type="button" class="op-pill" data-bal-op="freeze" data-i18n="bal.op_freeze">冻结余额</button>
+          <button type="button" class="op-pill" data-bal-op="unfreeze" data-i18n="bal.op_unfreeze">解冻余额</button>
+        </div>
+        <div class="fg">
+          <label data-i18n="bal.quick_amounts">快捷金额</label>
+          <div class="quick-amt-row">
+            <button type="button" class="qa-btn tabular" data-qa="1000">+1.000</button>
+            <button type="button" class="qa-btn tabular" data-qa="5000">+5.000</button>
+            <button type="button" class="qa-btn tabular" data-qa="10000">+10.000</button>
+            <button type="button" class="qa-btn tabular" data-qa="50000">+50.000</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label for="balAmountInput" data-i18n="bal.amount_label">操作金额 (₺)</label>
+          <input type="number" id="balAmountInput" class="adm-input tabular" min="1" step="0.01" required placeholder="10000">
+        </div>
+        <div class="fg">
+          <label for="balNoteInput" data-i18n="bal.note_label">资金操作备注</label>
+          <input type="text" id="balNoteInput" class="adm-input" data-i18n-placeholder="bal.note_ph">
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-glass" data-close-modal="balanceModal" data-i18n="common.cancel">取消</button>
+          <button type="submit" class="btn-emerald" id="balSubmitBtn" data-i18n="bal.submit">立即执行资金变更</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        <form id="assignProductForm" class="assign-form-grid">
-          <input type="hidden" id="assignUserId">
-          <div class="fg fg-span-2">
-            <label for="assignProductSelect">Atanacak Ürün</label>
-            <select id="assignProductSelect" required></select>
+  <!-- ====================================================================== -->
+  <!-- MODAL: CREATE / EDIT PRODUCT (WITH IMAGE UPLOAD + LIVE PREVIEW)        -->
+  <!-- ====================================================================== -->
+  <div class="adm-modal-backdrop hidden" id="productModal" data-lenis-prevent>
+    <div class="adm-modal" data-lenis-prevent>
+      <div class="adm-modal-head">
+        <h3 id="productModalTitle" data-i18n="prod.modal_create">新增商城商品</h3>
+        <button type="button" class="adm-close-x" data-close-modal="productModal">✕</button>
+      </div>
+      <form id="productForm" class="adm-form">
+        <input type="hidden" id="pfId">
+        <div class="prod-modal-preview">
+          <img id="pfPreviewImg" src="assets/products/p-040.webp" alt="">
+          <div class="flex-1">
+            <div class="fg">
+              <label for="pfImgUrl" data-i18n="prod.f_img_url">商品主图链接 (URL 或本地路径)</label>
+              <input type="text" id="pfImgUrl" class="adm-input" placeholder="assets/products/p-040.webp">
+            </div>
+            <div class="fg" style="margin-top:8px;">
+              <label class="btn-glass-sm file-btn" style="display:inline-flex;width:fit-content;">
+                📷 <span data-i18n="prod.f_img_upload">从本地电脑上传图片 (Base64)</span>
+                <input type="file" id="pfImgFile" accept="image/*" class="hidden">
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="fg">
+          <label for="pfTitle" data-i18n="prod.f_title">商品名称</label>
+          <input type="text" id="pfTitle" class="adm-input" required>
+        </div>
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="pfBrand" data-i18n="prod.f_brand">品牌名称</label>
+            <input type="text" id="pfBrand" class="adm-input" required>
           </div>
           <div class="fg">
-            <label for="assignCustomRate">Özel Komisyon Oranı % (Boş = Üye Oranı)</label>
-            <input type="number" id="assignCustomRate" min="0" max="100" step="0.1" placeholder="ör. 10">
+            <label for="pfCategory" data-i18n="prod.f_category">所属分类</label>
+            <select id="pfCategory" class="adm-select"></select>
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="fg">
+            <label for="pfPrice" data-i18n="prod.f_price">销售价格 (₺)</label>
+            <input type="number" id="pfPrice" class="adm-input tabular" min="1" step="0.01" required>
           </div>
           <div class="fg">
-            <label for="assignUsageType">Kullanım Hakkı</label>
-            <select id="assignUsageType">
-              <option value="single">Tek Seferlik</option>
-              <option value="unlimited">Sınırsız</option>
+            <label for="pfOldPrice" data-i18n="prod.f_old_price">划线原价 (₺)</label>
+            <input type="number" id="pfOldPrice" class="adm-input tabular" min="0" step="0.01">
+          </div>
+          <div class="fg">
+            <label for="pfRate" data-i18n="prod.f_rate">商品专属佣金比例 (%)</label>
+            <input type="number" id="pfRate" class="adm-input tabular" min="0" max="100" step="0.1">
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="fg">
+            <label for="pfRating" data-i18n="prod.f_rating">评分 (1.0 - 5.0)</label>
+            <input type="number" id="pfRating" class="adm-input tabular" value="4.9" min="1" max="5" step="0.1">
+          </div>
+          <div class="fg">
+            <label for="pfReviews" data-i18n="prod.f_reviews">评价数量</label>
+            <input type="number" id="pfReviews" class="adm-input tabular" value="250" min="0">
+          </div>
+          <div class="fg">
+            <label for="pfBadge" data-i18n="prod.f_badge">营销徽章</label>
+            <select id="pfBadge" class="adm-select">
+              <option value="" data-i18n="prod.badge_none">无特殊标签</option>
+              <option value="flash" data-i18n="card.badge_flash">限时闪购</option>
+              <option value="vip" data-i18n="card.badge_vip">VIP尊享</option>
+              <option value="bestseller" data-i18n="card.badge_bestseller">爆款热销</option>
             </select>
           </div>
-          <div class="fg fg-span-2">
-            <label for="assignNoteInput">Atama Notu (Opsiyonel)</label>
-            <input type="text" id="assignNoteInput" placeholder="ör. Özel VIP görev ürünü">
-          </div>
-          <div class="fg-span-2">
-            <button type="submit" class="btn-purple btn-full" id="assignSubmitBtn">✦ Ürünü Anında Ata</button>
-          </div>
-        </form>
-
-        <div class="assigned-existing-wrap">
-          <h4>Mevcut Özel Atamalar</h4>
-          <div id="existingAssignmentsList"></div>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 3: YENİ ÜYE EKLE / ÜYE DÜZENLE -->
-  <div class="modal-backdrop hidden" id="memberModal">
-    <div class="modal-card modal-lg">
-      <div class="modal-head">
-        <h3 id="memberModalTitle">Yeni Üye Ekle</h3>
-        <button type="button" class="modal-close" data-close-modal="memberModal">✕</button>
-      </div>
-      <form id="memberForm" class="modal-body form-grid-2">
-        <input type="hidden" id="mfUserId">
-        <div class="fg">
-          <label for="mfUsername">Kullanıcı Adı</label>
-          <input type="text" id="mfUsername" required placeholder="ör. uye3">
-        </div>
-        <div class="fg">
-          <label for="mfFullName">Ad Soyad</label>
-          <input type="text" id="mfFullName" required placeholder="ör. Mehmet Demir">
-        </div>
-        <div class="fg">
-          <label for="mfPhone">Telefon</label>
-          <input type="text" id="mfPhone" placeholder="05XX XXX XX XX">
-        </div>
-        <div class="fg">
-          <label for="mfPassword">Şifre <span id="mfPassHint" style="font-weight:400;color:#767676;"></span></label>
-          <input type="text" id="mfPassword" placeholder="123456">
-        </div>
-        <div class="fg" id="mfBalanceGroup">
-          <label for="mfBalance">Başlangıç Bakiyesi (₺)</label>
-          <input type="number" id="mfBalance" min="0" step="0.01" value="2500">
-        </div>
-        <div class="fg">
-          <label for="mfCommissionRate">Komisyon Oranı (%)</label>
-          <input type="number" id="mfCommissionRate" min="0" max="100" step="0.1" value="5" required>
-        </div>
-        <div class="fg">
-          <label for="mfDailyLimit">Günlük İşlem Limiti</label>
-          <input type="number" id="mfDailyLimit" min="1" value="30" required>
-        </div>
-        <div class="fg">
-          <label for="mfVipLevel">VIP Seviyesi</label>
-          <select id="mfVipLevel">
-            <option value="Standart">Standart</option>
-            <option value="Gold">Gold</option>
-            <option value="VIP Platinum">VIP Platinum</option>
-            <option value="Diamond VIP">Diamond VIP</option>
-          </select>
-        </div>
-        <div class="fg fg-span-2">
-          <label for="mfAccessMode">Ürün Erişim Modu</label>
-          <select id="mfAccessMode">
-            <option value="hybrid">Hibrit (Bakiye Aralığı + Admin Özel Atamaları)</option>
-            <option value="balance_range">Sadece Bakiye Aralığı</option>
-            <option value="assigned_only">Sadece Admin Atamaları</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label for="mfMinPrice">Minimum Ürün Fiyatı (₺)</label>
-          <input type="number" id="mfMinPrice" min="0" step="1" value="0">
-        </div>
-        <div class="fg">
-          <label for="mfMaxPrice">Maksimum Ürün Fiyatı (₺)</label>
-          <input type="number" id="mfMaxPrice" min="0" step="1" value="100000">
-        </div>
-        <div class="fg fg-span-2 hidden" id="mfActiveGroup">
-          <label class="checkbox-label">
-            <input type="checkbox" id="mfIsActive" checked>
-            <span>Hesap Aktif (Üye giriş yapabilir ve işlem yapabilir)</span>
-          </label>
-        </div>
-        <div id="mfErrorBox" class="err-box fg-span-2 hidden"></div>
-        <div class="modal-foot fg-span-2">
-          <button type="button" class="btn-outline" data-close-modal="memberModal">İptal</button>
-          <button type="submit" class="btn-orange" id="mfSubmitBtn">Kaydet</button>
+        <div class="modal-foot">
+          <button type="button" class="btn-glass" data-close-modal="productModal" data-i18n="common.cancel">取消</button>
+          <button type="submit" class="btn-sunset" data-i18n="common.save">保存配置</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL 4: YENİ ÜRÜN EKLE / ÜRÜN DÜZENLE -->
-  <div class="modal-backdrop hidden" id="productModal">
-    <div class="modal-card modal-lg">
-      <div class="modal-head">
-        <h3 id="productModalTitle">Yeni Ürün Ekle</h3>
-        <button type="button" class="modal-close" data-close-modal="productModal">✕</button>
+  <!-- ====================================================================== -->
+  <!-- MODAL: BULK PRODUCT PRICE & COMMISSION UPDATE                          -->
+  <!-- ====================================================================== -->
+  <div class="adm-modal-backdrop hidden" id="bulkProductModal" data-lenis-prevent>
+    <div class="adm-modal sm" data-lenis-prevent>
+      <div class="adm-modal-head">
+        <h3 data-i18n="prod.bulk_title">商品批量调价与调佣工具</h3>
+        <button type="button" class="adm-close-x" data-close-modal="bulkProductModal">✕</button>
       </div>
-      <form id="productForm" class="modal-body form-grid-2">
-        <input type="hidden" id="pfProductId">
-        <div class="fg fg-span-2">
-          <label for="pfTitle">Ürün Adı</label>
-          <input type="text" id="pfTitle" required placeholder="ör. Apple AirPods Pro 2. Nesil">
+      <form id="bulkProductForm" class="adm-form">
+        <div class="fg">
+          <label for="bpCategory" data-i18n="prod.bulk_cat">作用范围</label>
+          <select id="bpCategory" class="adm-select"></select>
         </div>
         <div class="fg">
-          <label for="pfBrand">Marka</label>
-          <input type="text" id="pfBrand" required placeholder="ör. Apple">
+          <label for="bpPricePct" data-i18n="prod.bulk_price_pct">价格调整幅度 (%)</label>
+          <input type="number" id="bpPricePct" class="adm-input tabular" value="0" step="0.5">
         </div>
         <div class="fg">
-          <label for="pfCategory">Kategori</label>
-          <select id="pfCategory" required></select>
+          <label for="bpCommRate" data-i18n="prod.bulk_comm_rate">统一设定商品佣金比例 (%)</label>
+          <input type="number" id="bpCommRate" class="adm-input tabular" step="0.1" min="0" max="100">
         </div>
-        <div class="fg">
-          <label for="pfPrice">Satış Fiyatı (₺)</label>
-          <input type="number" id="pfPrice" min="1" step="0.01" required placeholder="ör. 8500">
-        </div>
-        <div class="fg">
-          <label for="pfOldPrice">Eski Fiyat (₺, Opsiyonel)</label>
-          <input type="number" id="pfOldPrice" min="0" step="0.01" placeholder="ör. 9999">
-        </div>
-        <div class="fg">
-          <label for="pfCustomRate">Ürüne Özel Komisyon % (Opsiyonel)</label>
-          <input type="number" id="pfCustomRate" min="0" max="100" step="0.1" placeholder="Boş = Üye oranı">
-        </div>
-        <div class="fg">
-          <label for="pfSubcategory">Alt Kategori</label>
-          <input type="text" id="pfSubcategory" placeholder="ör. Bluetooth Kulaklıklar">
-        </div>
-        <div class="fg fg-span-2">
-          <label for="pfImageUrl">Görsel URL (Boş bırakılırsa otomatik ürün görseli üretilir)</label>
-          <input type="url" id="pfImageUrl" placeholder="https://...">
-        </div>
-        <div class="fg fg-span-2">
-          <label class="checkbox-label">
-            <input type="checkbox" id="pfIsActive" checked>
-            <span>Ürün Vitrinde Aktif</span>
-          </label>
-        </div>
-        <div id="pfErrorBox" class="err-box fg-span-2 hidden"></div>
-        <div class="modal-foot fg-span-2">
-          <button type="button" class="btn-outline" data-close-modal="productModal">İptal</button>
-          <button type="submit" class="btn-orange" id="pfSubmitBtn">Ürünü Kaydet</button>
+        <div class="modal-foot">
+          <button type="button" class="btn-glass" data-close-modal="bulkProductModal" data-i18n="common.cancel">取消</button>
+          <button type="submit" class="btn-sunset" data-i18n="prod.bulk_apply">确认批量更新</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Alanı -->
-  <div id="adminToastContainer" class="toast-container" aria-live="polite"></div>
+  <!-- ====================================================================== -->
+  <!-- DRAWER: MEMBER FULL FINANCIAL PROFILE                                  -->
+  <!-- ====================================================================== -->
+  <div class="adm-drawer-backdrop hidden" id="memberDetailDrawer" data-lenis-prevent>
+    <aside class="adm-drawer" data-lenis-prevent>
+      <div class="adm-modal-head">
+        <h3 id="mdetHeading" data-i18n="mdet.title">会员全景资金档案</h3>
+        <button type="button" class="adm-close-x" id="closeMemberDetailBtn">✕</button>
+      </div>
+      <div id="memberDetailBody" class="adm-drawer-body" data-lenis-prevent></div>
+    </aside>
+  </div>
 
+  <!-- Toast Stack -->
+  <div class="adm-toast-stack" id="admToastStack" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/gsap.min.js"></script>
+  <script src="js/lenis.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/data_layer.js"></script>
   <script src="js/admin.js"></script>
 </body>

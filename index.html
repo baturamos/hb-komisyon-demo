@@ -3,480 +3,473 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HepsiKomisyon — Anında İade & Komisyon Kazanç Vitrini</title>
+  <title>HepsiKomisyon — Ultra-Premium Anında İade & Komisyon Vitrini</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF5A00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial' font-weight='900' font-size='28' fill='white'%3EHK%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <!-- Üst Bilgi Barı -->
-  <div class="top-utility-bar">
-    <div class="container top-utility-inner">
-      <div class="utility-left">
-        <span class="utility-pill">⚡ Anında Ana Para İadesi</span>
-        <span class="utility-sep">•</span>
-        <span>Kargo & Kart Yok · Doğrudan Bakiye Komisyonu</span>
+<body id="top">
+  <!-- Ambient Luxury Orbs (contain: strict — zero scroll repaint cost) -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-orange"></div>
+    <div class="ambient-orb orb-purple"></div>
+    <div class="ambient-orb orb-emerald"></div>
+  </div>
+
+  <!-- Maintenance Mode Overlay (Controlled from Admin Panel) -->
+  <div id="maintenanceOverlay" class="maintenance-overlay hidden" role="dialog" aria-modal="true">
+    <div class="maint-card">
+      <div class="maint-icon">⚡</div>
+      <h1 data-i18n="maint.title">Sistem Bakım Çalışması</h1>
+      <p id="maintenanceMsgText" data-i18n="maint.desc">Size daha yüksek hız ve kesintisiz hizmet sunabilmek için kısa süreli bakım yapıyoruz.</p>
+      <a href="admin.html" class="btn-luxury-primary" data-i18n="maint.admin_entry">Yönetici Girişi</a>
+    </div>
+  </div>
+
+  <!-- Top Obsidian Utility & Live Earnings Ticker Band -->
+  <div class="top-obsidian-bar">
+    <div class="container top-obsidian-inner">
+      <div class="top-announce-left">
+        <span class="pill-sunset" data-i18n="store.top_pill">⚡ Anında Ana Para İadesi</span>
+        <span class="announce-text" id="topAnnouncementText" data-i18n="store.top_desc">Kargo & Kart Yok · Doğrudan Bakiye Komisyonu</span>
       </div>
-      <div class="utility-right">
-        <span id="syncModeBadge" class="sync-badge">● Canlı Senkron</span>
-        <a href="admin.html" class="utility-link">Admin Paneli</a>
+      <div class="top-obsidian-right">
+        <span id="syncModeBadge" class="sync-live-pill">
+          <span class="live-dot"></span>
+          <span data-i18n="common.sync_live">Canlı Senkron</span>
+        </span>
+        <a href="admin.html" class="top-admin-link" data-i18n="store.admin_link">Admin Paneli</a>
       </div>
     </div>
   </div>
 
-  <!-- Ana Header (Hepsiburada Estetiği) -->
-  <header class="site-header" id="siteHeader">
-    <div class="container header-main">
-      <!-- Marka Logosu -->
-      <a href="#top" class="brand-logo" id="brandLogoBtn" aria-label="HepsiKomisyon Ana Sayfa">
-        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
-        <span class="brand-tagline">Premium Kazanç Vitrini</span>
+  <!-- Live Commission Ticker Strip -->
+  <div class="earnings-ticker-bar" aria-label="Canlı Kazanç Akışı">
+    <div class="container ticker-wrap">
+      <span class="ticker-badge">
+        <span class="pulse-dot"></span>
+        <span data-i18n="store.live_ticker_label">Canlı Kazanç Akışı</span>
+      </span>
+      <div class="ticker-viewport">
+        <div class="ticker-track" id="liveTickerTrack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple Liquid Glass Floating Header (Fixed Height — 0px Scroll Shift) -->
+  <header class="liquid-header" id="siteHeader">
+    <div class="container header-row">
+      <!-- Brand Wordmark -->
+      <a href="#top" class="brand-mark" id="brandLogoBtn">
+        <span class="brand-emblem">HK</span>
+        <span class="brand-text-wrap">
+          <span class="brand-title" id="siteBrandTitle">hepsi<span class="brand-sunset">komisyon</span></span>
+          <span class="brand-sub" id="siteBrandTagline" data-i18n="brand.tagline">Ultra-Premium Kazanç Vitrini</span>
+        </span>
       </a>
 
-      <!-- Yuvarlak Turuncu Kenarlı Canlı Arama Çubuğu -->
-      <div class="search-wrapper" id="searchWrapper">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <!-- Live Search Bar -->
+      <div class="search-shell" id="searchWrapper">
+        <div class="search-pill">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
           </svg>
           <input
             type="text"
             id="liveSearchInput"
-            class="search-input"
-            placeholder="Ürün, kategori veya marka ara (ör. iPhone, JBL, Airfryer...)"
+            class="search-field"
+            data-i18n-placeholder="store.search_placeholder"
+            placeholder="Ürün, marka veya kategori ara..."
             autocomplete="off"
           >
-          <button type="button" id="searchClearBtn" class="search-clear-btn hidden" aria-label="Aramayı temizle">✕</button>
-          <button type="button" id="searchSubmitBtn" class="search-submit-btn">ARA</button>
+          <button type="button" id="searchClearBtn" class="search-clear hidden" aria-label="Clear">✕</button>
+          <button type="button" id="searchSubmitBtn" class="search-go-btn" data-i18n="store.search_btn">ARA</button>
         </div>
-        <!-- Canlı Arama Öneri Dropdown -->
-        <div id="searchDropdown" class="search-dropdown hidden"></div>
+        <div id="searchDropdown" class="search-dropdown hidden" data-lenis-prevent></div>
       </div>
 
-      <!-- Sağ Alan: Üye Canlı Cüzdan Kapsülü + Cüzdanım + Hesap -->
-      <div class="header-actions">
-        <button type="button" class="wallet-capsule" id="walletCapsuleBtn" title="Cüzdanım ve İşlem Geçmişi">
-          <div class="wc-item">
-            <span class="wc-label">Bakiye</span>
-            <strong class="wc-value" id="headerBalance">₺0</strong>
+      <!-- Right Controls: Language Switcher + Wallet Capsule + Account -->
+      <div class="header-controls">
+        <!-- Glass Language Switcher -->
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="tr" title="Türkçe">🇹🇷 TR</button>
+          <button type="button" class="lang-btn" data-lang-btn="zh-CN" title="简体中文">🇨🇳 中文</button>
+          <button type="button" class="lang-btn" data-lang-btn="en" title="English">🇬🇧 EN</button>
+        </div>
+
+        <!-- Live Wallet Capsule -->
+        <button type="button" class="wallet-glass-capsule" id="walletCapsuleBtn">
+          <div class="wgc-cell">
+            <span class="wgc-lbl" data-i18n="store.balance">Bakiye</span>
+            <strong class="wgc-val tabular" id="headerBalance">₺0</strong>
           </div>
-          <div class="wc-divider"></div>
-          <div class="wc-item">
-            <span class="wc-label">Bugün Kazanç</span>
-            <strong class="wc-value wc-green" id="headerTodayEarn">+₺0</strong>
+          <span class="wgc-sep"></span>
+          <div class="wgc-cell">
+            <span class="wgc-lbl" data-i18n="store.today_earn">Bugün</span>
+            <strong class="wgc-val wgc-emerald tabular" id="headerTodayEarn">+₺0</strong>
           </div>
-          <div class="wc-divider"></div>
-          <div class="wc-item">
-            <span class="wc-label">Günlük Hak</span>
-            <strong class="wc-value wc-orange" id="headerDailyQuota">0/30</strong>
+          <span class="wgc-sep"></span>
+          <div class="wgc-cell">
+            <span class="wgc-lbl" data-i18n="store.daily_quota">Limit</span>
+            <strong class="wgc-val wgc-orange tabular" id="headerDailyQuota">0/30</strong>
           </div>
         </button>
 
-        <button type="button" class="header-btn header-btn-wallet" id="openWalletDrawerBtn">
+        <!-- Wallet Drawer Trigger -->
+        <button type="button" class="btn-glass-icon" id="openWalletDrawerBtn">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="5" width="20" height="14" rx="3"></rect>
             <path d="M16 12h4"></path>
           </svg>
-          <span>Cüzdanım / Geçmiş</span>
+          <span data-i18n="store.my_wallet">Cüzdanım</span>
         </button>
 
-        <div class="account-menu-wrap">
-          <button type="button" class="header-btn header-btn-account" id="accountMenuBtn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="8" r="4"></circle>
-              <path d="M4 20c1.6-3.8 5-5.5 8-5.5s6.4 1.7 8 5.5"></path>
-            </svg>
-            <span id="headerAccountLabel">Giriş Yap</span>
+        <!-- Account Menu -->
+        <div class="account-wrap">
+          <button type="button" class="btn-obsidian-account" id="accountMenuBtn">
+            <span class="acc-avatar" id="headerAvatar">G</span>
+            <span id="headerAccountLabel" data-i18n="store.login">Giriş Yap</span>
           </button>
-          <div class="account-dropdown hidden" id="accountDropdown">
-            <div class="acc-dd-header" id="accDdHeader"></div>
-            <button type="button" class="acc-dd-item" id="ddOpenWalletBtn">💳 Cüzdanım & İşlem Geçmişi</button>
-            <button type="button" class="acc-dd-item" id="ddFilterAssignedBtn">⭐ Bana Atanan Ürünler</button>
-            <button type="button" class="acc-dd-item" id="ddSwitchUserBtn">🔄 Hesap Değiştir / Giriş</button>
-            <button type="button" class="acc-dd-item acc-dd-danger" id="ddLogoutBtn">🚪 Çıkış Yap</button>
+          <div class="account-dropdown hidden" id="accountDropdown" data-lenis-prevent>
+            <div class="acc-dd-head" id="accDdHeader"></div>
+            <button type="button" class="acc-dd-btn" id="ddOpenWalletBtn">💳 <span data-i18n="store.my_wallet">Cüzdanım</span></button>
+            <button type="button" class="acc-dd-btn" id="ddWithdrawBtn">🏦 <span data-i18n="store.apply_withdraw">Para Çekme Talebi</span></button>
+            <button type="button" class="acc-dd-btn" id="ddFilterAssignedBtn">⭐ <span data-i18n="store.my_assigned">Özel Atamalarım</span></button>
+            <button type="button" class="acc-dd-btn" id="ddSwitchUserBtn">🔄 <span data-i18n="store.switch_user">Hesap Değiştir</span></button>
+            <button type="button" class="acc-dd-btn acc-dd-danger" id="ddLogoutBtn">🚪 <span data-i18n="store.logout">Çıkış Yap</span></button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- İkonik 5 Renkli Hepsiburada İnce Şeridi -->
-    <div class="hb-five-stripe" aria-hidden="true">
-      <span style="background:#FF6000"></span>
-      <span style="background:#49C5B1"></span>
-      <span style="background:#7723DB"></span>
-      <span style="background:#57B947"></span>
-      <span style="background:#5D196A"></span>
+    <!-- Glowing 5-Color Signature Stripe -->
+    <div class="five-color-glow-stripe" aria-hidden="true">
+      <span style="--c:#FF5A00"></span>
+      <span style="--c:#FFD166"></span>
+      <span style="--c:#00C853"></span>
+      <span style="--c:#7C3AED"></span>
+      <span style="--c:#F43F5E"></span>
     </div>
 
-    <!-- Kategori Mega Menü Barı -->
-    <nav class="mega-nav" id="megaNav" aria-label="Kategoriler">
-      <div class="container mega-nav-inner" id="megaNavList"></div>
-      <div class="mega-dropdown hidden" id="megaDropdown">
-        <div class="container mega-dropdown-inner" id="megaDropdownContent"></div>
-      </div>
+    <!-- Category Ribbon -->
+    <nav class="cat-ribbon" aria-label="Categories">
+      <div class="container cat-ribbon-inner" id="categoryRibbonList"></div>
     </nav>
   </header>
 
-  <!-- Mobil Cüzdan Özet Şeridi (Sadece mobilde görünür) -->
-  <div class="mobile-wallet-strip" id="mobileWalletStrip">
-    <div class="mws-item">
-      <span>Bakiye</span>
-      <strong id="mobileBalance">₺0</strong>
+  <!-- Mobile Live Wallet Summary Strip -->
+  <div class="mobile-wallet-bar" id="mobileWalletStrip">
+    <div class="mwb-item">
+      <span data-i18n="store.balance">Bakiye</span>
+      <strong id="mobileBalance" class="tabular">₺0</strong>
     </div>
-    <div class="mws-item">
-      <span>Bugün</span>
-      <strong class="wc-green" id="mobileTodayEarn">+₺0</strong>
+    <div class="mwb-item">
+      <span data-i18n="store.today_earn">Bugün</span>
+      <strong id="mobileTodayEarn" class="text-emerald tabular">+₺0</strong>
     </div>
-    <div class="mws-item">
-      <span>Hak</span>
-      <strong class="wc-orange" id="mobileDailyQuota">0/30</strong>
+    <div class="mwb-item">
+      <span data-i18n="store.daily_quota">Limit</span>
+      <strong id="mobileDailyQuota" class="text-orange tabular">0/30</strong>
     </div>
-    <button type="button" class="mws-btn" id="mobileLoginQuickBtn">Hesap</button>
   </div>
 
-  <main class="main-content" id="top">
-    <div class="container">
-      <!-- Hero Kampanya Slider -->
-      <section class="hero-section" aria-label="Öne Çıkan Kampanyalar">
-        <div class="hero-slider" id="heroSlider">
-          <div class="hero-track" id="heroTrack">
-            <!-- Slide 1 -->
-            <div class="hero-slide" style="background: linear-gradient(125deg, #FF6000 0%, #FF8C3B 55%, #FFB366 100%);">
-              <div class="hero-slide-content">
-                <span class="hero-chip">🔥 ANINDA KAZANÇ SİSTEMİ</span>
-                <h1>Ana Paran Anında İade, Komisyonun Doğrudan Bakiyende!</h1>
-                <p>Kargo, teslimat veya kart işlemi yok. Bakiyene uygun ürünü seç, tek tıkla onayla ve komisyonunu saniyeler içinde hesabına al.</p>
-                <div class="hero-cta-row">
-                  <button type="button" class="hero-cta-btn" data-hero-filter="affordable">Alabileceğim Ürünleri Gör</button>
-                  <button type="button" class="hero-cta-ghost" data-hero-action="wallet">Cüzdan Özeti</button>
-                </div>
-              </div>
-              <div class="hero-slide-visual">
-                <div class="hero-stat-card">
-                  <span>Örnek Kazanç</span>
-                  <strong>₺2.000 Ürün</strong>
-                  <div class="hero-stat-pill">₺2.000 İade + ₺100 Komisyon</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Slide 2 -->
-            <div class="hero-slide" style="background: linear-gradient(125deg, #5D196A 0%, #7723DB 60%, #A855F7 100%);">
-              <div class="hero-slide-content">
-                <span class="hero-chip">⭐ VIP ÖZEL ATAMA FIRSATI</span>
-                <h1>Size Özel Atanan Ürünlerde %10'a Varan Ekstra Komisyon</h1>
-                <p>Yöneticiniz tarafından hesabınıza özel tanımlanan yüksek komisyonlu ürünleri vitrinin en üstünden öncelikli olarak tamamlayın.</p>
-                <div class="hero-cta-row">
-                  <button type="button" class="hero-cta-btn" data-hero-filter="assigned">Bana Atananları İncele</button>
-                </div>
-              </div>
-              <div class="hero-slide-visual">
-                <div class="hero-stat-card">
-                  <span>Özel Atama</span>
-                  <strong>Öncelikli Erişim</strong>
-                  <div class="hero-stat-pill">Bakiye + Özel Oran Avantajı</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Slide 3 -->
-            <div class="hero-slide" style="background: linear-gradient(125deg, #0F766E 0%, #49C5B1 65%, #34D399 100%);">
-              <div class="hero-slide-content">
-                <span class="hero-chip">💎 44+ GERÇEKÇİ ÜRÜN KATALOĞU</span>
-                <h1>₺250'den ₺65.000'e Her Bakiye Kademesinde Aktif Ürünler</h1>
-                <p>Elektronikten modaya, kozmetikten ev & yaşama 8 dev kategoride bakiyeniz yükseldikçe yeni ürün kademeleri otomatik açılır.</p>
-                <div class="hero-cta-row">
-                  <button type="button" class="hero-cta-btn" data-hero-category="Elektronik">Elektronik Kataloğu</button>
-                </div>
-              </div>
-              <div class="hero-slide-visual">
-                <div class="hero-stat-card">
-                  <span>Otomatik Kilit Açma</span>
-                  <strong>Hibrit Erişim</strong>
-                  <div class="hero-stat-pill">Bakiye Arttıkça Yeni Ürünler</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Slide 4 -->
-            <div class="hero-slide" style="background: linear-gradient(125deg, #1E293B 0%, #334155 60%, #FF6000 100%);">
-              <div class="hero-slide-content">
-                <span class="hero-chip">⚡ GÜNLÜK 30 İŞLEM HAKKI</span>
-                <h1>Günlük İşlem Hakkını Kullan, Kazancını Katla</h1>
-                <p>Her tamamlanan sipariş anında bakiye geçmişine işlenir. Şeffaf cüzdan hareketleriyle tüm iade ve komisyonlarını canlı takip et.</p>
-                <div class="hero-cta-row">
-                  <button type="button" class="hero-cta-btn" data-hero-action="wallet">İşlem Geçmişini Aç</button>
-                </div>
-              </div>
-              <div class="hero-slide-visual">
-                <div class="hero-stat-card">
-                  <span>Anlık Bakiye</span>
-                  <strong>0 Bekleme</strong>
-                  <div class="hero-stat-pill">Canlı Bakiye & Komisyon Sayacı</div>
-                </div>
-              </div>
-            </div>
+  <!-- MAIN CONTENT -->
+  <main class="store-main">
+    <!-- Ultra-Luxury Hero Stage: High-Res Campaign Slider + Live VIP Bento Card -->
+    <section class="hero-stage container">
+      <!-- Left/Center: Campaign Slider -->
+      <div class="hero-slider-box tilt-card" id="heroSliderBox">
+        <div class="tilt-glare" aria-hidden="true"></div>
+        <div class="hero-slides" id="heroSlides"></div>
+        <button type="button" class="slider-arrow slider-prev" id="heroPrevBtn" aria-label="Previous">‹</button>
+        <button type="button" class="slider-arrow slider-next" id="heroNextBtn" aria-label="Next">›</button>
+        <div class="slider-bottom-bar">
+          <div class="slider-dots" id="heroDots"></div>
+          <div class="slider-progress-track">
+            <div class="slider-progress-fill" id="heroProgressFill"></div>
           </div>
-
-          <button type="button" class="hero-arrow hero-prev" id="heroPrev" aria-label="Önceki slayt">‹</button>
-          <button type="button" class="hero-arrow hero-next" id="heroNext" aria-label="Sonraki slayt">›</button>
-          <div class="hero-dots" id="heroDots"></div>
         </div>
+      </div>
 
-        <!-- Yuvarlak Hızlı Erişim İkon Şeridi -->
-        <div class="quick-circle-strip" id="quickCircleStrip"></div>
-      </section>
+      <!-- Right: Live VIP & Daily Task Bento Card -->
+      <aside class="vip-bento-card tilt-card" id="vipBentoCard">
+        <div class="tilt-glare" aria-hidden="true"></div>
+        <div id="vipBentoContent"></div>
+      </aside>
+    </section>
 
-      <!-- Üye Durum & Erişim Modu Bilgi Şeridi -->
-      <section class="member-status-banner hidden" id="memberStatusBanner"></section>
-
-      <!-- Adminin Üyeye Özel Atadığı Ürünler Öncelikli Şeridi -->
-      <section class="assigned-priority-section hidden" id="assignedPrioritySection">
-        <div class="assigned-section-header">
-          <div class="assigned-title-group">
-            <span class="assigned-star-icon">✦</span>
-            <div>
-              <h2>Size Özel Atanan Ürünler</h2>
-              <p id="assignedSectionSub">Yöneticiniz tarafından hesabınıza özel komisyon oranıyla tanımlandı</p>
-            </div>
+    <!-- Exclusively Assigned Products Spotlight (Shown when active assignments exist) -->
+    <section class="assigned-spotlight container hidden" id="assignedSection">
+      <div class="assigned-header">
+        <div class="assigned-title-wrap">
+          <span class="assigned-crown">👑</span>
+          <div>
+            <h2 data-i18n="store.assigned_title">Size Özel Atanan Ürünler</h2>
+            <p data-i18n="store.assigned_sub">Yöneticiniz tarafından hesabınıza özel yüksek komisyon oranlarıyla tanımlanan görev ürünleri</p>
           </div>
-          <span class="assigned-count-pill" id="assignedCountPill">0 Ürün</span>
         </div>
-        <div class="product-grid assigned-grid" id="assignedProductGrid"></div>
-      </section>
+        <span class="assigned-count-pill tabular" id="assignedCountBadge">0</span>
+      </div>
+      <div class="assigned-grid" id="assignedProductsGrid"></div>
+    </section>
 
-      <!-- Hızlı Filtre Sekmeleri & Sıralama Barı -->
-      <section class="catalog-toolbar" id="catalogToolbar">
-        <div class="filter-tabs" role="tablist">
-          <button type="button" class="filter-tab active" data-filter="all" id="tabAll">
-            Tümü <span class="tab-count" id="countAll">0</span>
+    <!-- Main Catalog Toolbar & Product Showcase -->
+    <section class="catalog-section container" id="catalogSection">
+      <div class="catalog-toolbar">
+        <!-- Sliding Capsule Tabs -->
+        <div class="filter-capsule-tabs" id="filterTabsWrap" role="tablist">
+          <div class="tab-slider-indicator" id="tabSliderIndicator" aria-hidden="true"></div>
+          <button type="button" class="filter-tab active" data-filter="all" id="tabFilterAll">
+            <span data-i18n="store.tab_all">Tüm Ürünler</span>
+            <span class="tab-badge tabular" id="countAll">0</span>
           </button>
-          <button type="button" class="filter-tab" data-filter="affordable" id="tabAffordable">
-            Alabileceğim Ürünler <span class="tab-count" id="countAffordable">0</span>
+          <button type="button" class="filter-tab" data-filter="purchasable" id="tabFilterPurchasable">
+            <span data-i18n="store.tab_purchasable">Alabileceğim Ürünler</span>
+            <span class="tab-badge tabular" id="countPurchasable">0</span>
           </button>
-          <button type="button" class="filter-tab" data-filter="assigned" id="tabAssigned">
-            Bana Atananlar <span class="tab-count" id="countAssigned">0</span>
+          <button type="button" class="filter-tab" data-filter="assigned" id="tabFilterAssigned">
+            <span data-i18n="store.tab_assigned">Özel Atamalarım</span>
+            <span class="tab-badge tabular" id="countAssigned">0</span>
           </button>
         </div>
 
         <div class="toolbar-right">
-          <div id="activeCategoryPill" class="active-category-pill hidden"></div>
-          <select id="sortSelect" class="sort-select" aria-label="Sıralama">
-            <option value="recommended">Önerilen Sıralama</option>
-            <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
-            <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
-            <option value="commission_desc">En Yüksek Komisyon</option>
+          <span class="results-meta" id="catalogResultsMeta"></span>
+          <select id="catalogSortSelect" class="luxury-select" aria-label="Sort">
+            <option value="recommended" data-i18n="store.sort_recommended">Önerilen</option>
+            <option value="price_asc" data-i18n="store.sort_price_asc">Fiyat: Düşükten Yükseğe</option>
+            <option value="price_desc" data-i18n="store.sort_price_desc">Fiyat: Yüksekten Düşüğe</option>
+            <option value="commission_desc" data-i18n="store.sort_commission_desc">En Yüksek Komisyon</option>
+            <option value="discount_desc" data-i18n="store.sort_discount_desc">En Çok İndirim</option>
           </select>
         </div>
-      </section>
+      </div>
 
-      <!-- Ana Ürün Vitrini -->
-      <section class="catalog-section" aria-label="Ürün Kataloğu">
-        <div class="product-grid" id="mainProductGrid"></div>
-        <div class="empty-state hidden" id="emptyCatalogState">
-          <div class="empty-icon">🔍</div>
-          <h3>Bu filtreye uygun ürün bulunamadı</h3>
-          <p>Arama terimini değiştirebilir veya tüm ürünleri görüntüleyebilirsiniz.</p>
-          <button type="button" class="btn-primary-orange" id="resetFiltersBtn">Tüm Ürünleri Göster</button>
-        </div>
-      </section>
-    </div>
+      <!-- Active Filter Chips -->
+      <div class="active-filter-row hidden" id="activeFilterRow"></div>
+
+      <!-- 48+ Real-Photo Product Grid -->
+      <div class="products-grid" id="productsGrid"></div>
+
+      <!-- Empty State -->
+      <div class="empty-catalog-box hidden" id="emptyCatalogBox">
+        <div class="empty-ico">🔍</div>
+        <h3 data-i18n="store.empty_catalog">Seçtiğiniz filtrelere uygun ürün bulunamadı</h3>
+        <button type="button" class="btn-luxury-primary" id="resetCatalogFiltersBtn" data-i18n="store.reset_filters">Filtreleri Temizle</button>
+      </div>
+    </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="site-footer">
-    <div class="hb-five-stripe" aria-hidden="true">
-      <span style="background:#FF6000"></span>
-      <span style="background:#49C5B1"></span>
-      <span style="background:#7723DB"></span>
-      <span style="background:#57B947"></span>
-      <span style="background:#5D196A"></span>
-    </div>
+  <!-- Obsidian Luxury Footer -->
+  <footer class="luxury-footer">
     <div class="container footer-inner">
-      <div>
-        <strong class="brand-wordmark small">hepsi<span class="brand-accent">komisyon</span></strong>
-        <p class="footer-note">Anında ana para iadesi ve doğrudan bakiye komisyon platformu. Kargo, teslimat veya kart bilgisi gerektirmez.</p>
+      <div class="footer-brand">
+        <span class="brand-emblem">HK</span>
+        <div>
+          <strong class="footer-title">HepsiKomisyon</strong>
+          <p data-i18n="footer.desc">Ultra-Premium E-Ticaret Komisyon Vitrini · Anında Ana Para İadesi</p>
+        </div>
       </div>
-      <div class="footer-links">
-        <a href="admin.html">Yönetici Paneli (Admin)</a>
-        <span>•</span>
-        <button type="button" class="footer-link-btn" id="footerOpenWalletBtn">Cüzdan & Geçmiş</button>
-        <span>•</span>
-        <button type="button" class="footer-link-btn" id="footerOpenLoginBtn">Üye Girişi</button>
+      <div class="footer-right">
+        <span data-i18n="footer.rights">© 2026 HepsiKomisyon · Tüm hakları saklıdır</span>
       </div>
     </div>
   </footer>
 
-  <!-- Mobil Sabit Alt Navigasyon Barı (390px) -->
-  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobil Menü">
-    <button type="button" class="mbn-item active" data-mbn="home">
-      <span class="mbn-icon">🏠</span>
-      <span>Ana Sayfa</span>
+  <!-- Mobile Bottom Liquid Glass Dock -->
+  <nav class="mobile-glass-dock" aria-label="Mobile Navigation">
+    <button type="button" class="dock-btn active" id="dockHomeBtn">
+      <span class="dock-ico">🛍️</span>
+      <span data-i18n="dock.home">Vitrin</span>
     </button>
-    <button type="button" class="mbn-item" data-mbn="categories">
-      <span class="mbn-icon">☰</span>
-      <span>Kategoriler</span>
+    <button type="button" class="dock-btn" id="dockAssignedBtn">
+      <span class="dock-ico">⭐</span>
+      <span data-i18n="dock.assigned">Özel Atama</span>
     </button>
-    <button type="button" class="mbn-item" data-mbn="affordable">
-      <span class="mbn-icon">⚡</span>
-      <span>Alabileceklerim</span>
+    <button type="button" class="dock-btn" id="dockWalletBtn">
+      <span class="dock-ico">💳</span>
+      <span data-i18n="dock.wallet">Cüzdanım</span>
     </button>
-    <button type="button" class="mbn-item" data-mbn="wallet">
-      <span class="mbn-icon">💳</span>
-      <span>Cüzdanım</span>
-    </button>
-    <button type="button" class="mbn-item" data-mbn="account">
-      <span class="mbn-icon">👤</span>
-      <span>Hesabım</span>
+    <button type="button" class="dock-btn" id="dockAccountBtn">
+      <span class="dock-ico">👤</span>
+      <span data-i18n="dock.account">Hesabım</span>
     </button>
   </nav>
 
-  <!-- Mobil Kategori Çekmecesi -->
-  <div class="modal-backdrop hidden" id="mobileCatModal">
-    <div class="modal-card modal-sm">
-      <div class="modal-header">
-        <h3>Kategoriler</h3>
-        <button type="button" class="modal-close" data-close-modal="mobileCatModal">✕</button>
-      </div>
-      <div class="mobile-cat-list" id="mobileCatList"></div>
+  <!-- ====================================================================== -->
+  <!-- PRODUCT DETAIL & COMMISSION PREVIEW MODAL (NO SHIPPING / NO CARD POS) -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="productDetailModal" role="dialog" aria-modal="true" data-lenis-prevent>
+    <div class="luxury-modal product-detail-modal" data-lenis-prevent>
+      <button type="button" class="modal-close-x" id="closeProductDetailBtn" aria-label="Close">✕</button>
+      <div class="pd-layout" id="productDetailBody"></div>
     </div>
   </div>
 
-  <!-- Ürün Detay & Hızlı Satın Alma Modalı -->
-  <div class="modal-backdrop hidden" id="productDetailModal">
-    <div class="modal-card modal-product">
-      <button type="button" class="modal-close modal-close-float" data-close-modal="productDetailModal">✕</button>
-      <div id="productDetailBody"></div>
+  <!-- ====================================================================== -->
+  <!-- MEMBER LOGIN MODAL                                                     -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="memberLoginModal" role="dialog" aria-modal="true" data-lenis-prevent>
+    <div class="luxury-modal login-modal" data-lenis-prevent>
+      <button type="button" class="modal-close-x" id="closeLoginModalBtn" aria-label="Close">✕</button>
+      <div class="login-modal-head">
+        <span class="brand-emblem lg">HK</span>
+        <h2 data-i18n="login.title">Üye Girişi</h2>
+        <p data-i18n="login.sub">Hesabınıza giriş yapın, bakiyeniz ve özel ürün atamalarınız anında yüklensin</p>
+      </div>
+      <form id="memberLoginForm" class="luxury-form">
+        <div class="field-group">
+          <label for="loginUsername" data-i18n="login.username">Kullanıcı Adı</label>
+          <input type="text" id="loginUsername" required placeholder="uye1" autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label for="loginPassword" data-i18n="login.password">Şifre</label>
+          <input type="password" id="loginPassword" required placeholder="••••••" autocomplete="current-password">
+        </div>
+        <div id="memberLoginError" class="form-error hidden"></div>
+        <button type="submit" class="btn-luxury-primary btn-full" data-i18n="login.submit">Giriş Yap</button>
+      </form>
+      <div class="demo-accounts-box">
+        <span class="demo-label" data-i18n="login.demo_title">Hızlı Demo Hesapları</span>
+        <div class="demo-btns">
+          <button type="button" class="demo-quick-btn" data-demo-user="uye1" data-demo-pass="123456">
+            <strong data-i18n="login.demo_uye1">Hibrit Üye (uye1)</strong>
+            <span>₺2.500 · %5 · Gold</span>
+          </button>
+          <button type="button" class="demo-quick-btn" data-demo-user="uye2" data-demo-pass="123456">
+            <strong data-i18n="login.demo_uye2">VIP Özel Atama (uye2)</strong>
+            <span>₺12.000 · %7 · Platinum</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Sipariş Onay & Anında Kazanç Animasyon Modalı -->
-  <div class="modal-backdrop hidden" id="orderSuccessModal">
-    <div class="modal-card modal-success">
-      <div class="success-burst">
-        <div class="success-check-ring">✓</div>
-      </div>
-      <h2 class="success-title">Sipariş Onaylandı!</h2>
-      <p class="success-headline" id="orderSuccessHeadline"></p>
-      <div class="success-breakdown" id="orderSuccessBreakdown"></div>
-      <div class="success-actions">
-        <button type="button" class="btn-primary-orange btn-full" id="closeSuccessModalBtn">Alışverişe Devam Et</button>
-        <button type="button" class="btn-secondary btn-full" id="successOpenWalletBtn">Cüzdan Hareketlerini Gör</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Üye Cüzdan & İşlem Geçmişi Çekmecesi -->
-  <div class="drawer-backdrop hidden" id="walletDrawerBackdrop">
-    <aside class="wallet-drawer" id="walletDrawer" aria-label="Üye Cüzdanı">
-      <div class="drawer-header">
+  <!-- ====================================================================== -->
+  <!-- MEMBER WALLET, LOGS, WITHDRAWAL & DEPOSIT DRAWER                       -->
+  <!-- ====================================================================== -->
+  <div class="drawer-backdrop hidden" id="walletDrawerBackdrop" data-lenis-prevent>
+    <aside class="wallet-drawer" id="walletDrawer" role="dialog" aria-modal="true" data-lenis-prevent>
+      <div class="wd-header">
         <div>
-          <h3>Cüzdanım & İşlem Geçmişi</h3>
-          <span class="drawer-sub" id="drawerUserSubtitle">Üye Hesap Özeti</span>
+          <h2 data-i18n="wallet.title">Cüzdanım & İşlem Merkezi</h2>
+          <span class="wd-user-sub" id="wdUserSubtitle"></span>
         </div>
-        <button type="button" class="modal-close" id="closeWalletDrawerBtn">✕</button>
+        <button type="button" class="modal-close-x static" id="closeWalletDrawerBtn" aria-label="Close">✕</button>
       </div>
 
-      <div class="drawer-body">
-        <div class="wallet-hero-card">
-          <div class="whc-top">
-            <span class="whc-badge" id="drawerVipBadge">Gold</span>
-            <span class="whc-mode" id="drawerAccessMode">Hibrit Mod</span>
-          </div>
-          <div class="whc-balance-label">Kullanılabilir Ana Bakiye</div>
-          <div class="whc-balance-value" id="drawerBalance">₺0,00</div>
-          <div class="whc-metrics">
-            <div class="whc-metric">
-              <span>Toplam Komisyon</span>
-              <strong id="drawerTotalCommission">+₺0,00</strong>
+      <!-- Balance Summary Trio -->
+      <div class="wd-summary-grid">
+        <div class="wd-stat wd-stat-orange">
+          <span data-i18n="wallet.available">Kullanılabilir Bakiye</span>
+          <strong id="wdAvailableBal" class="tabular">₺0</strong>
+        </div>
+        <div class="wd-stat wd-stat-purple">
+          <span data-i18n="wallet.frozen">Dondurulan</span>
+          <strong id="wdFrozenBal" class="tabular">₺0</strong>
+        </div>
+        <div class="wd-stat wd-stat-emerald">
+          <span data-i18n="wallet.total_earned">Toplam Komisyon</span>
+          <strong id="wdTotalComm" class="tabular">+₺0</strong>
+        </div>
+      </div>
+
+      <!-- Drawer Tabs -->
+      <div class="wd-tabs" role="tablist">
+        <button type="button" class="wd-tab active" data-wd-tab="logs" data-i18n="wallet.tab_overview">Bakiye Logları</button>
+        <button type="button" class="wd-tab" data-wd-tab="orders" data-i18n="wallet.tab_orders">Siparişlerim</button>
+        <button type="button" class="wd-tab" data-wd-tab="withdraw" id="wdTabWithdrawBtn" data-i18n="wallet.tab_withdraw">Para Çekme</button>
+        <button type="button" class="wd-tab" data-wd-tab="deposit" data-i18n="wallet.tab_deposit">Yükleme Bildir</button>
+      </div>
+
+      <!-- Drawer Body (scrollable, Lenis-prevented) -->
+      <div class="wd-body" data-lenis-prevent>
+        <!-- Tab 1: Wallet Logs -->
+        <div class="wd-pane active" id="wdPaneLogs">
+          <div id="wdLogsList" class="wd-list"></div>
+        </div>
+
+        <!-- Tab 2: Orders -->
+        <div class="wd-pane hidden" id="wdPaneOrders">
+          <div id="wdOrdersList" class="wd-list"></div>
+        </div>
+
+        <!-- Tab 3: Withdrawal Request -->
+        <div class="wd-pane hidden" id="wdPaneWithdraw">
+          <form id="memberWithdrawForm" class="luxury-form compact">
+            <div class="field-group">
+              <label for="wdMethod" data-i18n="wallet.withdraw_method">Çekim Yöntemi</label>
+              <select id="wdMethod" class="luxury-input">
+                <option value="IBAN" data-i18n="wallet.method_iban">Banka / IBAN Havale</option>
+                <option value="USDT-TRC20" data-i18n="wallet.method_usdt">USDT (TRC20) Cüzdan</option>
+              </select>
             </div>
-            <div class="whc-metric">
-              <span>Bugünkü Kazanç</span>
-              <strong id="drawerTodayCommission">+₺0,00</strong>
+            <div class="field-group">
+              <label for="wdAccountInfo" data-i18n="wallet.account_info">IBAN / USDT TRC20 Adresi</label>
+              <input type="text" id="wdAccountInfo" class="luxury-input" required data-i18n-placeholder="wallet.account_placeholder" placeholder="TR00 ... veya TRC20 adresi">
             </div>
-            <div class="whc-metric">
-              <span>Komisyon Oranı</span>
-              <strong id="drawerRate">%5</strong>
+            <div class="field-group">
+              <label for="wdAmount" data-i18n="wallet.withdraw_amount">Çekilecek Tutar (₺)</label>
+              <input type="number" id="wdAmount" class="luxury-input tabular" min="1" step="0.01" required placeholder="500">
             </div>
+            <div class="field-group">
+              <label for="wdNote" data-i18n="wallet.withdraw_note">Açıklama (Opsiyonel)</label>
+              <input type="text" id="wdNote" class="luxury-input" placeholder="...">
+            </div>
+            <div id="wdWithdrawError" class="form-error hidden"></div>
+            <button type="submit" class="btn-luxury-emerald btn-full" id="wdSubmitWithdrawBtn" data-i18n="wallet.submit_withdraw">Para Çekme Talebi Oluştur</button>
+          </form>
+          <div class="wd-requests-section">
+            <h4 data-i18n="wallet.my_requests">Çekim & Yükleme Taleplerim</h4>
+            <div id="wdRequestsList" class="wd-list"></div>
           </div>
         </div>
 
-        <div class="quota-box">
-          <div class="quota-top">
-            <span>Bugünkü İşlem / Günlük Limit</span>
-            <strong id="drawerQuotaText">0 / 30</strong>
-          </div>
-          <div class="quota-track">
-            <div class="quota-fill" id="drawerQuotaFill" style="width:0%"></div>
+        <!-- Tab 4: Deposit Notice -->
+        <div class="wd-pane hidden" id="wdPaneDeposit">
+          <form id="memberDepositForm" class="luxury-form compact">
+            <div class="field-group">
+              <label for="dpMethod" data-i18n="wallet.deposit_method">Ödeme Yöntemi</label>
+              <select id="dpMethod" class="luxury-input">
+                <option value="IBAN" data-i18n="wallet.method_iban">Banka / IBAN Havale</option>
+                <option value="USDT-TRC20" data-i18n="wallet.method_usdt">USDT (TRC20) Cüzdan</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="dpAmount" data-i18n="wallet.deposit_amount">Yüklenen Tutar (₺)</label>
+              <input type="number" id="dpAmount" class="luxury-input tabular" min="1" step="0.01" required placeholder="2500">
+            </div>
+            <div class="field-group">
+              <label for="dpAccountInfo" data-i18n="wallet.deposit_ref">Gönderen Ad Soyad / Dekont Ref No</label>
+              <input type="text" id="dpAccountInfo" class="luxury-input" required data-i18n-placeholder="wallet.deposit_placeholder" placeholder="Ad Soyad / Referans No">
+            </div>
+            <div class="field-group">
+              <label for="dpNote" data-i18n="common.note">Not</label>
+              <input type="text" id="dpNote" class="luxury-input" placeholder="...">
+            </div>
+            <div id="wdDepositError" class="form-error hidden"></div>
+            <button type="submit" class="btn-luxury-primary btn-full" data-i18n="wallet.submit_deposit">Bakiye Yükleme Bildirimi Gönder</button>
+          </form>
+          <div class="wd-requests-section">
+            <h4 data-i18n="wallet.my_requests">Çekim & Yükleme Taleplerim</h4>
+            <div id="dpRequestsList" class="wd-list"></div>
           </div>
         </div>
-
-        <div class="drawer-tabs">
-          <button type="button" class="drawer-tab active" data-drawer-tab="logs">Bakiye Hareketleri</button>
-          <button type="button" class="drawer-tab" data-drawer-tab="orders">Tamamlanan Siparişler</button>
-        </div>
-
-        <div class="drawer-list" id="drawerLogsList"></div>
-        <div class="drawer-list hidden" id="drawerOrdersList"></div>
       </div>
     </aside>
   </div>
 
-  <!-- Üye Giriş Modalı -->
-  <div class="modal-backdrop hidden" id="loginModal">
-    <div class="modal-card modal-login">
-      <div class="login-brand-bar">
-        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
-        <button type="button" class="modal-close" data-close-modal="loginModal" id="loginCloseBtn">✕</button>
-      </div>
-      <div class="hb-five-stripe mini" aria-hidden="true">
-        <span style="background:#FF6000"></span>
-        <span style="background:#49C5B1"></span>
-        <span style="background:#7723DB"></span>
-        <span style="background:#57B947"></span>
-        <span style="background:#5D196A"></span>
-      </div>
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-      <div class="login-body">
-        <h2>Üye Girişi</h2>
-        <p class="login-desc">Bakiyenizle ürün onaylayıp anında ana para iadesi + komisyon kazanmak için giriş yapın.</p>
-
-        <form id="memberLoginForm" class="login-form">
-          <div class="form-group">
-            <label for="loginUsername">Kullanıcı Adı</label>
-            <input type="text" id="loginUsername" name="username" placeholder="ör. uye1" required autocomplete="username">
-          </div>
-          <div class="form-group">
-            <label for="loginPassword">Şifre</label>
-            <input type="password" id="loginPassword" name="password" placeholder="••••••" required autocomplete="current-password">
-          </div>
-          <div id="loginErrorMsg" class="form-error hidden"></div>
-          <button type="submit" class="btn-primary-orange btn-full" id="memberLoginSubmitBtn">Giriş Yap</button>
-        </form>
-
-        <div class="demo-accounts-box">
-          <div class="demo-box-title">Hazır Demo Hesapları (Tek Tıkla Doldur)</div>
-          <div class="demo-btn-row">
-            <button type="button" class="demo-fill-btn" data-demo-user="uye1" data-demo-pass="123456">
-              <strong>uye1</strong>
-              <span>₺2.500 · %5 · Hibrit</span>
-            </button>
-            <button type="button" class="demo-fill-btn" data-demo-user="uye2" data-demo-pass="123456">
-              <strong>uye2</strong>
-              <span>₺12.000 · %7 · Özel Atama</span>
-            </button>
-          </div>
-          <div class="demo-admin-hint">
-            Yönetici misiniz? <a href="admin.html">Admin Paneline Git (admin / 123456)</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Bildirim Alanı -->
-  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-
+  <!-- Scripts: GSAP + Lenis + Config + i18n + DataLayer + Storefront -->
+  <script src="js/gsap.min.js"></script>
+  <script src="js/lenis.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/data_layer.js"></script>
   <script src="js/storefront.js"></script>
 </body>
