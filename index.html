@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HepsiKomisyon — Anında İade & Komisyon Kazanç Vitrini</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Üst Bilgi Barı -->
+  <div class="top-utility-bar">
+    <div class="container top-utility-inner">
+      <div class="utility-left">
+        <span class="utility-pill">⚡ Anında Ana Para İadesi</span>
+        <span class="utility-sep">•</span>
+        <span>Kargo & Kart Yok · Doğrudan Bakiye Komisyonu</span>
+      </div>
+      <div class="utility-right">
+        <span id="syncModeBadge" class="sync-badge">● Canlı Senkron</span>
+        <a href="admin.html" class="utility-link">Admin Paneli</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ana Header (Hepsiburada Estetiği) -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-main">
+      <!-- Marka Logosu -->
+      <a href="#top" class="brand-logo" id="brandLogoBtn" aria-label="HepsiKomisyon Ana Sayfa">
+        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
+        <span class="brand-tagline">Premium Kazanç Vitrini</span>
+      </a>
+
+      <!-- Yuvarlak Turuncu Kenarlı Canlı Arama Çubuğu -->
+      <div class="search-wrapper" id="searchWrapper">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+          </svg>
+          <input
+            type="text"
+            id="liveSearchInput"
+            class="search-input"
+            placeholder="Ürün, kategori veya marka ara (ör. iPhone, JBL, Airfryer...)"
+            autocomplete="off"
+          >
+          <button type="button" id="searchClearBtn" class="search-clear-btn hidden" aria-label="Aramayı temizle">✕</button>
+          <button type="button" id="searchSubmitBtn" class="search-submit-btn">ARA</button>
+        </div>
+        <!-- Canlı Arama Öneri Dropdown -->
+        <div id="searchDropdown" class="search-dropdown hidden"></div>
+      </div>
+
+      <!-- Sağ Alan: Üye Canlı Cüzdan Kapsülü + Cüzdanım + Hesap -->
+      <div class="header-actions">
+        <button type="button" class="wallet-capsule" id="walletCapsuleBtn" title="Cüzdanım ve İşlem Geçmişi">
+          <div class="wc-item">
+            <span class="wc-label">Bakiye</span>
+            <strong class="wc-value" id="headerBalance">₺0</strong>
+          </div>
+          <div class="wc-divider"></div>
+          <div class="wc-item">
+            <span class="wc-label">Bugün Kazanç</span>
+            <strong class="wc-value wc-green" id="headerTodayEarn">+₺0</strong>
+          </div>
+          <div class="wc-divider"></div>
+          <div class="wc-item">
+            <span class="wc-label">Günlük Hak</span>
+            <strong class="wc-value wc-orange" id="headerDailyQuota">0/30</strong>
+          </div>
+        </button>
+
+        <button type="button" class="header-btn header-btn-wallet" id="openWalletDrawerBtn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+            <path d="M16 12h4"></path>
+          </svg>
+          <span>Cüzdanım / Geçmiş</span>
+        </button>
+
+        <div class="account-menu-wrap">
+          <button type="button" class="header-btn header-btn-account" id="accountMenuBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 20c1.6-3.8 5-5.5 8-5.5s6.4 1.7 8 5.5"></path>
+            </svg>
+            <span id="headerAccountLabel">Giriş Yap</span>
+          </button>
+          <div class="account-dropdown hidden" id="accountDropdown">
+            <div class="acc-dd-header" id="accDdHeader"></div>
+            <button type="button" class="acc-dd-item" id="ddOpenWalletBtn">💳 Cüzdanım & İşlem Geçmişi</button>
+            <button type="button" class="acc-dd-item" id="ddFilterAssignedBtn">⭐ Bana Atanan Ürünler</button>
+            <button type="button" class="acc-dd-item" id="ddSwitchUserBtn">🔄 Hesap Değiştir / Giriş</button>
+            <button type="button" class="acc-dd-item acc-dd-danger" id="ddLogoutBtn">🚪 Çıkış Yap</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- İkonik 5 Renkli Hepsiburada İnce Şeridi -->
+    <div class="hb-five-stripe" aria-hidden="true">
+      <span style="background:#FF6000"></span>
+      <span style="background:#49C5B1"></span>
+      <span style="background:#7723DB"></span>
+      <span style="background:#57B947"></span>
+      <span style="background:#5D196A"></span>
+    </div>
+
+    <!-- Kategori Mega Menü Barı -->
+    <nav class="mega-nav" id="megaNav" aria-label="Kategoriler">
+      <div class="container mega-nav-inner" id="megaNavList"></div>
+      <div class="mega-dropdown hidden" id="megaDropdown">
+        <div class="container mega-dropdown-inner" id="megaDropdownContent"></div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobil Cüzdan Özet Şeridi (Sadece mobilde görünür) -->
+  <div class="mobile-wallet-strip" id="mobileWalletStrip">
+    <div class="mws-item">
+      <span>Bakiye</span>
+      <strong id="mobileBalance">₺0</strong>
+    </div>
+    <div class="mws-item">
+      <span>Bugün</span>
+      <strong class="wc-green" id="mobileTodayEarn">+₺0</strong>
+    </div>
+    <div class="mws-item">
+      <span>Hak</span>
+      <strong class="wc-orange" id="mobileDailyQuota">0/30</strong>
+    </div>
+    <button type="button" class="mws-btn" id="mobileLoginQuickBtn">Hesap</button>
+  </div>
+
+  <main class="main-content" id="top">
+    <div class="container">
+      <!-- Hero Kampanya Slider -->
+      <section class="hero-section" aria-label="Öne Çıkan Kampanyalar">
+        <div class="hero-slider" id="heroSlider">
+          <div class="hero-track" id="heroTrack">
+            <!-- Slide 1 -->
+            <div class="hero-slide" style="background: linear-gradient(125deg, #FF6000 0%, #FF8C3B 55%, #FFB366 100%);">
+              <div class="hero-slide-content">
+                <span class="hero-chip">🔥 ANINDA KAZANÇ SİSTEMİ</span>
+                <h1>Ana Paran Anında İade, Komisyonun Doğrudan Bakiyende!</h1>
+                <p>Kargo, teslimat veya kart işlemi yok. Bakiyene uygun ürünü seç, tek tıkla onayla ve komisyonunu saniyeler içinde hesabına al.</p>
+                <div class="hero-cta-row">
+                  <button type="button" class="hero-cta-btn" data-hero-filter="affordable">Alabileceğim Ürünleri Gör</button>
+                  <button type="button" class="hero-cta-ghost" data-hero-action="wallet">Cüzdan Özeti</button>
+                </div>
+              </div>
+              <div class="hero-slide-visual">
+                <div class="hero-stat-card">
+                  <span>Örnek Kazanç</span>
+                  <strong>₺2.000 Ürün</strong>
+                  <div class="hero-stat-pill">₺2.000 İade + ₺100 Komisyon</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="hero-slide" style="background: linear-gradient(125deg, #5D196A 0%, #7723DB 60%, #A855F7 100%);">
+              <div class="hero-slide-content">
+                <span class="hero-chip">⭐ VIP ÖZEL ATAMA FIRSATI</span>
+                <h1>Size Özel Atanan Ürünlerde %10'a Varan Ekstra Komisyon</h1>
+                <p>Yöneticiniz tarafından hesabınıza özel tanımlanan yüksek komisyonlu ürünleri vitrinin en üstünden öncelikli olarak tamamlayın.</p>
+                <div class="hero-cta-row">
+                  <button type="button" class="hero-cta-btn" data-hero-filter="assigned">Bana Atananları İncele</button>
+                </div>
+              </div>
+              <div class="hero-slide-visual">
+                <div class="hero-stat-card">
+                  <span>Özel Atama</span>
+                  <strong>Öncelikli Erişim</strong>
+                  <div class="hero-stat-pill">Bakiye + Özel Oran Avantajı</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="hero-slide" style="background: linear-gradient(125deg, #0F766E 0%, #49C5B1 65%, #34D399 100%);">
+              <div class="hero-slide-content">
+                <span class="hero-chip">💎 44+ GERÇEKÇİ ÜRÜN KATALOĞU</span>
+                <h1>₺250'den ₺65.000'e Her Bakiye Kademesinde Aktif Ürünler</h1>
+                <p>Elektronikten modaya, kozmetikten ev & yaşama 8 dev kategoride bakiyeniz yükseldikçe yeni ürün kademeleri otomatik açılır.</p>
+                <div class="hero-cta-row">
+                  <button type="button" class="hero-cta-btn" data-hero-category="Elektronik">Elektronik Kataloğu</button>
+                </div>
+              </div>
+              <div class="hero-slide-visual">
+                <div class="hero-stat-card">
+                  <span>Otomatik Kilit Açma</span>
+                  <strong>Hibrit Erişim</strong>
+                  <div class="hero-stat-pill">Bakiye Arttıkça Yeni Ürünler</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 4 -->
+            <div class="hero-slide" style="background: linear-gradient(125deg, #1E293B 0%, #334155 60%, #FF6000 100%);">
+              <div class="hero-slide-content">
+                <span class="hero-chip">⚡ GÜNLÜK 30 İŞLEM HAKKI</span>
+                <h1>Günlük İşlem Hakkını Kullan, Kazancını Katla</h1>
+                <p>Her tamamlanan sipariş anında bakiye geçmişine işlenir. Şeffaf cüzdan hareketleriyle tüm iade ve komisyonlarını canlı takip et.</p>
+                <div class="hero-cta-row">
+                  <button type="button" class="hero-cta-btn" data-hero-action="wallet">İşlem Geçmişini Aç</button>
+                </div>
+              </div>
+              <div class="hero-slide-visual">
+                <div class="hero-stat-card">
+                  <span>Anlık Bakiye</span>
+                  <strong>0 Bekleme</strong>
+                  <div class="hero-stat-pill">Canlı Bakiye & Komisyon Sayacı</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="hero-arrow hero-prev" id="heroPrev" aria-label="Önceki slayt">‹</button>
+          <button type="button" class="hero-arrow hero-next" id="heroNext" aria-label="Sonraki slayt">›</button>
+          <div class="hero-dots" id="heroDots"></div>
+        </div>
+
+        <!-- Yuvarlak Hızlı Erişim İkon Şeridi -->
+        <div class="quick-circle-strip" id="quickCircleStrip"></div>
+      </section>
+
+      <!-- Üye Durum & Erişim Modu Bilgi Şeridi -->
+      <section class="member-status-banner hidden" id="memberStatusBanner"></section>
+
+      <!-- Adminin Üyeye Özel Atadığı Ürünler Öncelikli Şeridi -->
+      <section class="assigned-priority-section hidden" id="assignedPrioritySection">
+        <div class="assigned-section-header">
+          <div class="assigned-title-group">
+            <span class="assigned-star-icon">✦</span>
+            <div>
+              <h2>Size Özel Atanan Ürünler</h2>
+              <p id="assignedSectionSub">Yöneticiniz tarafından hesabınıza özel komisyon oranıyla tanımlandı</p>
+            </div>
+          </div>
+          <span class="assigned-count-pill" id="assignedCountPill">0 Ürün</span>
+        </div>
+        <div class="product-grid assigned-grid" id="assignedProductGrid"></div>
+      </section>
+
+      <!-- Hızlı Filtre Sekmeleri & Sıralama Barı -->
+      <section class="catalog-toolbar" id="catalogToolbar">
+        <div class="filter-tabs" role="tablist">
+          <button type="button" class="filter-tab active" data-filter="all" id="tabAll">
+            Tümü <span class="tab-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-filter="affordable" id="tabAffordable">
+            Alabileceğim Ürünler <span class="tab-count" id="countAffordable">0</span>
+          </button>
+          <button type="button" class="filter-tab" data-filter="assigned" id="tabAssigned">
+            Bana Atananlar <span class="tab-count" id="countAssigned">0</span>
+          </button>
+        </div>
+
+        <div class="toolbar-right">
+          <div id="activeCategoryPill" class="active-category-pill hidden"></div>
+          <select id="sortSelect" class="sort-select" aria-label="Sıralama">
+            <option value="recommended">Önerilen Sıralama</option>
+            <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
+            <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
+            <option value="commission_desc">En Yüksek Komisyon</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Ana Ürün Vitrini -->
+      <section class="catalog-section" aria-label="Ürün Kataloğu">
+        <div class="product-grid" id="mainProductGrid"></div>
+        <div class="empty-state hidden" id="emptyCatalogState">
+          <div class="empty-icon">🔍</div>
+          <h3>Bu filtreye uygun ürün bulunamadı</h3>
+          <p>Arama terimini değiştirebilir veya tüm ürünleri görüntüleyebilirsiniz.</p>
+          <button type="button" class="btn-primary-orange" id="resetFiltersBtn">Tüm Ürünleri Göster</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="hb-five-stripe" aria-hidden="true">
+      <span style="background:#FF6000"></span>
+      <span style="background:#49C5B1"></span>
+      <span style="background:#7723DB"></span>
+      <span style="background:#57B947"></span>
+      <span style="background:#5D196A"></span>
+    </div>
+    <div class="container footer-inner">
+      <div>
+        <strong class="brand-wordmark small">hepsi<span class="brand-accent">komisyon</span></strong>
+        <p class="footer-note">Anında ana para iadesi ve doğrudan bakiye komisyon platformu. Kargo, teslimat veya kart bilgisi gerektirmez.</p>
+      </div>
+      <div class="footer-links">
+        <a href="admin.html">Yönetici Paneli (Admin)</a>
+        <span>•</span>
+        <button type="button" class="footer-link-btn" id="footerOpenWalletBtn">Cüzdan & Geçmiş</button>
+        <span>•</span>
+        <button type="button" class="footer-link-btn" id="footerOpenLoginBtn">Üye Girişi</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobil Sabit Alt Navigasyon Barı (390px) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobil Menü">
+    <button type="button" class="mbn-item active" data-mbn="home">
+      <span class="mbn-icon">🏠</span>
+      <span>Ana Sayfa</span>
+    </button>
+    <button type="button" class="mbn-item" data-mbn="categories">
+      <span class="mbn-icon">☰</span>
+      <span>Kategoriler</span>
+    </button>
+    <button type="button" class="mbn-item" data-mbn="affordable">
+      <span class="mbn-icon">⚡</span>
+      <span>Alabileceklerim</span>
+    </button>
+    <button type="button" class="mbn-item" data-mbn="wallet">
+      <span class="mbn-icon">💳</span>
+      <span>Cüzdanım</span>
+    </button>
+    <button type="button" class="mbn-item" data-mbn="account">
+      <span class="mbn-icon">👤</span>
+      <span>Hesabım</span>
+    </button>
+  </nav>
+
+  <!-- Mobil Kategori Çekmecesi -->
+  <div class="modal-backdrop hidden" id="mobileCatModal">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Kategoriler</h3>
+        <button type="button" class="modal-close" data-close-modal="mobileCatModal">✕</button>
+      </div>
+      <div class="mobile-cat-list" id="mobileCatList"></div>
+    </div>
+  </div>
+
+  <!-- Ürün Detay & Hızlı Satın Alma Modalı -->
+  <div class="modal-backdrop hidden" id="productDetailModal">
+    <div class="modal-card modal-product">
+      <button type="button" class="modal-close modal-close-float" data-close-modal="productDetailModal">✕</button>
+      <div id="productDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- Sipariş Onay & Anında Kazanç Animasyon Modalı -->
+  <div class="modal-backdrop hidden" id="orderSuccessModal">
+    <div class="modal-card modal-success">
+      <div class="success-burst">
+        <div class="success-check-ring">✓</div>
+      </div>
+      <h2 class="success-title">Sipariş Onaylandı!</h2>
+      <p class="success-headline" id="orderSuccessHeadline"></p>
+      <div class="success-breakdown" id="orderSuccessBreakdown"></div>
+      <div class="success-actions">
+        <button type="button" class="btn-primary-orange btn-full" id="closeSuccessModalBtn">Alışverişe Devam Et</button>
+        <button type="button" class="btn-secondary btn-full" id="successOpenWalletBtn">Cüzdan Hareketlerini Gör</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Üye Cüzdan & İşlem Geçmişi Çekmecesi -->
+  <div class="drawer-backdrop hidden" id="walletDrawerBackdrop">
+    <aside class="wallet-drawer" id="walletDrawer" aria-label="Üye Cüzdanı">
+      <div class="drawer-header">
+        <div>
+          <h3>Cüzdanım & İşlem Geçmişi</h3>
+          <span class="drawer-sub" id="drawerUserSubtitle">Üye Hesap Özeti</span>
+        </div>
+        <button type="button" class="modal-close" id="closeWalletDrawerBtn">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="wallet-hero-card">
+          <div class="whc-top">
+            <span class="whc-badge" id="drawerVipBadge">Gold</span>
+            <span class="whc-mode" id="drawerAccessMode">Hibrit Mod</span>
+          </div>
+          <div class="whc-balance-label">Kullanılabilir Ana Bakiye</div>
+          <div class="whc-balance-value" id="drawerBalance">₺0,00</div>
+          <div class="whc-metrics">
+            <div class="whc-metric">
+              <span>Toplam Komisyon</span>
+              <strong id="drawerTotalCommission">+₺0,00</strong>
+            </div>
+            <div class="whc-metric">
+              <span>Bugünkü Kazanç</span>
+              <strong id="drawerTodayCommission">+₺0,00</strong>
+            </div>
+            <div class="whc-metric">
+              <span>Komisyon Oranı</span>
+              <strong id="drawerRate">%5</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="quota-box">
+          <div class="quota-top">
+            <span>Bugünkü İşlem / Günlük Limit</span>
+            <strong id="drawerQuotaText">0 / 30</strong>
+          </div>
+          <div class="quota-track">
+            <div class="quota-fill" id="drawerQuotaFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="drawer-tabs">
+          <button type="button" class="drawer-tab active" data-drawer-tab="logs">Bakiye Hareketleri</button>
+          <button type="button" class="drawer-tab" data-drawer-tab="orders">Tamamlanan Siparişler</button>
+        </div>
+
+        <div class="drawer-list" id="drawerLogsList"></div>
+        <div class="drawer-list hidden" id="drawerOrdersList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Üye Giriş Modalı -->
+  <div class="modal-backdrop hidden" id="loginModal">
+    <div class="modal-card modal-login">
+      <div class="login-brand-bar">
+        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
+        <button type="button" class="modal-close" data-close-modal="loginModal" id="loginCloseBtn">✕</button>
+      </div>
+      <div class="hb-five-stripe mini" aria-hidden="true">
+        <span style="background:#FF6000"></span>
+        <span style="background:#49C5B1"></span>
+        <span style="background:#7723DB"></span>
+        <span style="background:#57B947"></span>
+        <span style="background:#5D196A"></span>
+      </div>
+
+      <div class="login-body">
+        <h2>Üye Girişi</h2>
+        <p class="login-desc">Bakiyenizle ürün onaylayıp anında ana para iadesi + komisyon kazanmak için giriş yapın.</p>
+
+        <form id="memberLoginForm" class="login-form">
+          <div class="form-group">
+            <label for="loginUsername">Kullanıcı Adı</label>
+            <input type="text" id="loginUsername" name="username" placeholder="ör. uye1" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Şifre</label>
+            <input type="password" id="loginPassword" name="password" placeholder="••••••" required autocomplete="current-password">
+          </div>
+          <div id="loginErrorMsg" class="form-error hidden"></div>
+          <button type="submit" class="btn-primary-orange btn-full" id="memberLoginSubmitBtn">Giriş Yap</button>
+        </form>
+
+        <div class="demo-accounts-box">
+          <div class="demo-box-title">Hazır Demo Hesapları (Tek Tıkla Doldur)</div>
+          <div class="demo-btn-row">
+            <button type="button" class="demo-fill-btn" data-demo-user="uye1" data-demo-pass="123456">
+              <strong>uye1</strong>
+              <span>₺2.500 · %5 · Hibrit</span>
+            </button>
+            <button type="button" class="demo-fill-btn" data-demo-user="uye2" data-demo-pass="123456">
+              <strong>uye2</strong>
+              <span>₺12.000 · %7 · Özel Atama</span>
+            </button>
+          </div>
+          <div class="demo-admin-hint">
+            Yönetici misiniz? <a href="admin.html">Admin Paneline Git (admin / 123456)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Alanı -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data_layer.js"></script>
+  <script src="js/storefront.js"></script>
+</body>
+</html>

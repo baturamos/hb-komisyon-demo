@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HepsiKomisyon — Yönetici Kontrol Paneli</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <!-- Admin Giriş Ekranı -->
+  <section id="adminLoginView" class="admin-login-screen">
+    <div class="admin-login-card">
+      <div class="al-brand">
+        <span class="brand-wordmark">hepsi<span class="brand-accent">komisyon</span></span>
+        <span class="al-badge">ADMIN PANELİ</span>
+      </div>
+      <div class="hb-five-stripe" aria-hidden="true">
+        <span style="background:#FF6000"></span>
+        <span style="background:#49C5B1"></span>
+        <span style="background:#7723DB"></span>
+        <span style="background:#57B947"></span>
+        <span style="background:#5D196A"></span>
+      </div>
+
+      <div class="al-body">
+        <h1>Yönetici Girişi</h1>
+        <p>Üyeleri, bakiyeleri, ürün kataloğunu ve özel ürün atamalarını tek merkezden yönetin.</p>
+
+        <form id="adminLoginForm">
+          <div class="fg">
+            <label for="adminUsername">Yönetici Kullanıcı Adı</label>
+            <input type="text" id="adminUsername" placeholder="admin" required autocomplete="username">
+          </div>
+          <div class="fg">
+            <label for="adminPassword">Şifre</label>
+            <input type="password" id="adminPassword" placeholder="••••••" required autocomplete="current-password">
+          </div>
+          <div id="adminLoginError" class="err-box hidden"></div>
+          <button type="submit" class="btn-orange btn-full" id="adminLoginSubmitBtn">Panele Giriş Yap</button>
+        </form>
+
+        <div class="al-demo-hint">
+          <span>Demo Giriş: <strong>admin / 123456</strong></span>
+          <button type="button" class="btn-link" id="fillAdminDemoBtn">Otomatik Doldur</button>
+        </div>
+        <div class="al-back">
+          <a href="index.html">← Vitrin Sayfasına Dön (index.html)</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ana Admin Dashboard -->
+  <div id="adminDashboardView" class="admin-shell hidden">
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div class="ah-left">
+          <span class="brand-wordmark small">hepsi<span class="brand-accent">komisyon</span></span>
+          <span class="al-badge">YÖNETİCİ</span>
+          <span id="adminSyncBadge" class="sync-pill">● Anlık Senkron</span>
+        </div>
+        <div class="ah-right">
+          <a href="index.html" target="_blank" class="btn-outline" rel="noopener">🛍️ Vitrini Aç</a>
+          <button type="button" class="btn-outline" id="resetDemoBtn">↺ Demo Sıfırla</button>
+          <button type="button" class="btn-dark" id="adminLogoutBtn">Çıkış Yap</button>
+        </div>
+      </div>
+      <div class="hb-five-stripe" aria-hidden="true">
+        <span style="background:#FF6000"></span>
+        <span style="background:#49C5B1"></span>
+        <span style="background:#7723DB"></span>
+        <span style="background:#57B947"></span>
+        <span style="background:#5D196A"></span>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- KPI Özet Kartları -->
+      <section class="kpi-grid" aria-label="Özet İstatistikler">
+        <div class="kpi-card">
+          <span class="kpi-label">Toplam Üye</span>
+          <strong class="kpi-value" id="kpiTotalMembers">0</strong>
+          <span class="kpi-sub">Aktif üye hesapları</span>
+        </div>
+        <div class="kpi-card accent-orange">
+          <span class="kpi-label">Toplam Üye Bakiyesi</span>
+          <strong class="kpi-value" id="kpiTotalBalance">₺0</strong>
+          <span class="kpi-sub">Sistemdeki güncel bakiye</span>
+        </div>
+        <div class="kpi-card accent-green">
+          <span class="kpi-label">Toplam Dağıtılan Komisyon</span>
+          <strong class="kpi-value" id="kpiTotalCommission">₺0</strong>
+          <span class="kpi-sub">Doğrudan bakiyeye işlenen</span>
+        </div>
+        <div class="kpi-card accent-teal">
+          <span class="kpi-label">Bugünkü İşlem Adedi</span>
+          <strong class="kpi-value" id="kpiTodayOrders">0</strong>
+          <span class="kpi-sub">Anında onaylanan sipariş</span>
+        </div>
+        <div class="kpi-card accent-purple">
+          <span class="kpi-label">Aktif Özel Atamalar</span>
+          <strong class="kpi-value" id="kpiActiveAssignments">0</strong>
+          <span class="kpi-sub">Üyelere tanımlı özel ürünler</span>
+        </div>
+      </section>
+
+      <!-- Sekme Navigasyonu -->
+      <nav class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-tab="members" id="adminTabMembers">
+          👥 Sekme 1 · Üyeler & Bakiye Yönetimi
+        </button>
+        <button type="button" class="admin-tab" data-tab="products" id="adminTabProducts">
+          📦 Sekme 2 · Ürün Kataloğu Yönetimi
+        </button>
+        <button type="button" class="admin-tab" data-tab="logs" id="adminTabLogs">
+          📊 Sekme 3 · Canlı Sipariş & Bakiye Logları
+        </button>
+      </nav>
+
+      <!-- SEKME 1: ÜYELER & BAKİYE YÖNETİMİ -->
+      <section id="panelMembers" class="tab-panel">
+        <div class="panel-toolbar">
+          <div class="pt-left">
+            <input type="text" id="memberSearchInput" class="input-search" placeholder="Üye adı, kullanıcı adı veya telefon ara...">
+          </div>
+          <div class="pt-right">
+            <button type="button" class="btn-orange" id="openNewMemberModalBtn">+ Yeni Üye Ekle</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Üye</th>
+                  <th>Bakiye</th>
+                  <th>Komisyon</th>
+                  <th>Günlük Hak</th>
+                  <th>Erişim Modu & Aralık</th>
+                  <th>Özel Atama</th>
+                  <th>Durum</th>
+                  <th style="min-width:290px;">Hızlı İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="membersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKME 2: ÜRÜN KATALOĞU YÖNETİMİ -->
+      <section id="panelProducts" class="tab-panel hidden">
+        <div class="panel-toolbar">
+          <div class="pt-left">
+            <input type="text" id="productSearchInput" class="input-search" placeholder="Ürün adı veya marka ara...">
+            <select id="productCatFilter" class="input-select">
+              <option value="">Tüm Kategoriler</option>
+            </select>
+          </div>
+          <div class="pt-right">
+            <button type="button" class="btn-orange" id="openNewProductModalBtn">+ Yeni Ürün Ekle</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ürün</th>
+                  <th>Kategori</th>
+                  <th>Fiyat / Eski Fiyat</th>
+                  <th>Özel Komisyon</th>
+                  <th>Durum</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKME 3: CANLI SİPARİŞ & BAKİYE LOGLARI -->
+      <section id="panelLogs" class="tab-panel hidden">
+        <div class="panel-toolbar">
+          <div class="pt-left filter-row">
+            <select id="logMemberFilter" class="input-select">
+              <option value="">Tüm Üyeler</option>
+            </select>
+            <select id="logTypeFilter" class="input-select">
+              <option value="all">Tüm İşlem Türleri</option>
+              <option value="commission">Komisyon Kazancı</option>
+              <option value="principal_refund">Ana Tutar İade</option>
+              <option value="admin_deposit">Admin Yükleme</option>
+              <option value="admin_withdraw">Admin Düşüm</option>
+            </select>
+            <input type="date" id="logDateFrom" class="input-select" aria-label="Başlangıç tarihi">
+            <input type="date" id="logDateTo" class="input-select" aria-label="Bitiş tarihi">
+            <button type="button" class="btn-outline" id="clearLogFiltersBtn">Temizle</button>
+          </div>
+        </div>
+
+        <div class="logs-split-grid">
+          <div class="table-card">
+            <div class="card-header-bar">
+              <h3>Tamamlanan Komisyon Siparişleri</h3>
+              <span class="count-chip" id="ordersCountChip">0</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Tarih / Sipariş No</th>
+                    <th>Üye</th>
+                    <th>Ürün</th>
+                    <th>Tutar (İade)</th>
+                    <th>Komisyon</th>
+                    <th>Yeni Bakiye</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="card-header-bar">
+              <h3>Bakiye & Komisyon Hareketleri (wallet_logs)</h3>
+              <span class="count-chip" id="walletLogsCountChip">0</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Tarih</th>
+                    <th>Üye</th>
+                    <th>İşlem Türü</th>
+                    <th>Tutar</th>
+                    <th>Önce → Sonra</th>
+                    <th>Açıklama</th>
+                  </tr>
+                </thead>
+                <tbody id="walletLogsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: BAKİYE YÜKLE / DÜŞ -->
+  <div class="modal-backdrop hidden" id="balanceModal">
+    <div class="modal-card modal-md">
+      <div class="modal-head">
+        <h3 id="balanceModalTitle">Bakiye İşlemi</h3>
+        <button type="button" class="modal-close" data-close-modal="balanceModal">✕</button>
+      </div>
+      <form id="balanceForm" class="modal-body">
+        <input type="hidden" id="balUserId">
+        <div class="info-banner" id="balUserInfo"></div>
+
+        <div class="op-toggle">
+          <button type="button" class="op-btn active" data-op="deposit" id="opDepositBtn">+ Bakiye Yükle</button>
+          <button type="button" class="op-btn" data-op="withdraw" id="opWithdrawBtn">- Bakiye Düş</button>
+        </div>
+
+        <div class="fg">
+          <label>Hızlı Tutar Seçimi</label>
+          <div class="quick-amt-row">
+            <button type="button" class="quick-amt-btn" data-amt="1000">+₺1.000</button>
+            <button type="button" class="quick-amt-btn" data-amt="5000">+₺5.000</button>
+            <button type="button" class="quick-amt-btn" data-amt="10000">+₺10.000</button>
+            <button type="button" class="quick-amt-btn" data-amt="25000">+₺25.000</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label for="balAmountInput">Özel Tutar (₺)</label>
+          <input type="number" id="balAmountInput" min="1" step="0.01" placeholder="ör. 10000" required>
+        </div>
+
+        <div class="fg">
+          <label for="balNoteInput">İşlem Notu (Opsiyonel)</label>
+          <input type="text" id="balNoteInput" placeholder="ör. Havale onayı / Bonus yükleme">
+        </div>
+
+        <div class="preview-strip" id="balPreviewStrip"></div>
+        <div id="balErrorBox" class="err-box hidden"></div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn-outline" data-close-modal="balanceModal">İptal</button>
+          <button type="submit" class="btn-orange" id="balSubmitBtn">İşlemi Onayla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ÜYEYE ÖZEL ÜRÜN ATA -->
+  <div class="modal-backdrop hidden" id="assignModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3>Üyeye Özel Ürün Atama</h3>
+        <button type="button" class="modal-close" data-close-modal="assignModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner" id="assignUserInfo"></div>
+
+        <form id="assignProductForm" class="assign-form-grid">
+          <input type="hidden" id="assignUserId">
+          <div class="fg fg-span-2">
+            <label for="assignProductSelect">Atanacak Ürün</label>
+            <select id="assignProductSelect" required></select>
+          </div>
+          <div class="fg">
+            <label for="assignCustomRate">Özel Komisyon Oranı % (Boş = Üye Oranı)</label>
+            <input type="number" id="assignCustomRate" min="0" max="100" step="0.1" placeholder="ör. 10">
+          </div>
+          <div class="fg">
+            <label for="assignUsageType">Kullanım Hakkı</label>
+            <select id="assignUsageType">
+              <option value="single">Tek Seferlik</option>
+              <option value="unlimited">Sınırsız</option>
+            </select>
+          </div>
+          <div class="fg fg-span-2">
+            <label for="assignNoteInput">Atama Notu (Opsiyonel)</label>
+            <input type="text" id="assignNoteInput" placeholder="ör. Özel VIP görev ürünü">
+          </div>
+          <div class="fg-span-2">
+            <button type="submit" class="btn-purple btn-full" id="assignSubmitBtn">✦ Ürünü Anında Ata</button>
+          </div>
+        </form>
+
+        <div class="assigned-existing-wrap">
+          <h4>Mevcut Özel Atamalar</h4>
+          <div id="existingAssignmentsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: YENİ ÜYE EKLE / ÜYE DÜZENLE -->
+  <div class="modal-backdrop hidden" id="memberModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="memberModalTitle">Yeni Üye Ekle</h3>
+        <button type="button" class="modal-close" data-close-modal="memberModal">✕</button>
+      </div>
+      <form id="memberForm" class="modal-body form-grid-2">
+        <input type="hidden" id="mfUserId">
+        <div class="fg">
+          <label for="mfUsername">Kullanıcı Adı</label>
+          <input type="text" id="mfUsername" required placeholder="ör. uye3">
+        </div>
+        <div class="fg">
+          <label for="mfFullName">Ad Soyad</label>
+          <input type="text" id="mfFullName" required placeholder="ör. Mehmet Demir">
+        </div>
+        <div class="fg">
+          <label for="mfPhone">Telefon</label>
+          <input type="text" id="mfPhone" placeholder="05XX XXX XX XX">
+        </div>
+        <div class="fg">
+          <label for="mfPassword">Şifre <span id="mfPassHint" style="font-weight:400;color:#767676;"></span></label>
+          <input type="text" id="mfPassword" placeholder="123456">
+        </div>
+        <div class="fg" id="mfBalanceGroup">
+          <label for="mfBalance">Başlangıç Bakiyesi (₺)</label>
+          <input type="number" id="mfBalance" min="0" step="0.01" value="2500">
+        </div>
+        <div class="fg">
+          <label for="mfCommissionRate">Komisyon Oranı (%)</label>
+          <input type="number" id="mfCommissionRate" min="0" max="100" step="0.1" value="5" required>
+        </div>
+        <div class="fg">
+          <label for="mfDailyLimit">Günlük İşlem Limiti</label>
+          <input type="number" id="mfDailyLimit" min="1" value="30" required>
+        </div>
+        <div class="fg">
+          <label for="mfVipLevel">VIP Seviyesi</label>
+          <select id="mfVipLevel">
+            <option value="Standart">Standart</option>
+            <option value="Gold">Gold</option>
+            <option value="VIP Platinum">VIP Platinum</option>
+            <option value="Diamond VIP">Diamond VIP</option>
+          </select>
+        </div>
+        <div class="fg fg-span-2">
+          <label for="mfAccessMode">Ürün Erişim Modu</label>
+          <select id="mfAccessMode">
+            <option value="hybrid">Hibrit (Bakiye Aralığı + Admin Özel Atamaları)</option>
+            <option value="balance_range">Sadece Bakiye Aralığı</option>
+            <option value="assigned_only">Sadece Admin Atamaları</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label for="mfMinPrice">Minimum Ürün Fiyatı (₺)</label>
+          <input type="number" id="mfMinPrice" min="0" step="1" value="0">
+        </div>
+        <div class="fg">
+          <label for="mfMaxPrice">Maksimum Ürün Fiyatı (₺)</label>
+          <input type="number" id="mfMaxPrice" min="0" step="1" value="100000">
+        </div>
+        <div class="fg fg-span-2 hidden" id="mfActiveGroup">
+          <label class="checkbox-label">
+            <input type="checkbox" id="mfIsActive" checked>
+            <span>Hesap Aktif (Üye giriş yapabilir ve işlem yapabilir)</span>
+          </label>
+        </div>
+        <div id="mfErrorBox" class="err-box fg-span-2 hidden"></div>
+        <div class="modal-foot fg-span-2">
+          <button type="button" class="btn-outline" data-close-modal="memberModal">İptal</button>
+          <button type="submit" class="btn-orange" id="mfSubmitBtn">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: YENİ ÜRÜN EKLE / ÜRÜN DÜZENLE -->
+  <div class="modal-backdrop hidden" id="productModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="productModalTitle">Yeni Ürün Ekle</h3>
+        <button type="button" class="modal-close" data-close-modal="productModal">✕</button>
+      </div>
+      <form id="productForm" class="modal-body form-grid-2">
+        <input type="hidden" id="pfProductId">
+        <div class="fg fg-span-2">
+          <label for="pfTitle">Ürün Adı</label>
+          <input type="text" id="pfTitle" required placeholder="ör. Apple AirPods Pro 2. Nesil">
+        </div>
+        <div class="fg">
+          <label for="pfBrand">Marka</label>
+          <input type="text" id="pfBrand" required placeholder="ör. Apple">
+        </div>
+        <div class="fg">
+          <label for="pfCategory">Kategori</label>
+          <select id="pfCategory" required></select>
+        </div>
+        <div class="fg">
+          <label for="pfPrice">Satış Fiyatı (₺)</label>
+          <input type="number" id="pfPrice" min="1" step="0.01" required placeholder="ör. 8500">
+        </div>
+        <div class="fg">
+          <label for="pfOldPrice">Eski Fiyat (₺, Opsiyonel)</label>
+          <input type="number" id="pfOldPrice" min="0" step="0.01" placeholder="ör. 9999">
+        </div>
+        <div class="fg">
+          <label for="pfCustomRate">Ürüne Özel Komisyon % (Opsiyonel)</label>
+          <input type="number" id="pfCustomRate" min="0" max="100" step="0.1" placeholder="Boş = Üye oranı">
+        </div>
+        <div class="fg">
+          <label for="pfSubcategory">Alt Kategori</label>
+          <input type="text" id="pfSubcategory" placeholder="ör. Bluetooth Kulaklıklar">
+        </div>
+        <div class="fg fg-span-2">
+          <label for="pfImageUrl">Görsel URL (Boş bırakılırsa otomatik ürün görseli üretilir)</label>
+          <input type="url" id="pfImageUrl" placeholder="https://...">
+        </div>
+        <div class="fg fg-span-2">
+          <label class="checkbox-label">
+            <input type="checkbox" id="pfIsActive" checked>
+            <span>Ürün Vitrinde Aktif</span>
+          </label>
+        </div>
+        <div id="pfErrorBox" class="err-box fg-span-2 hidden"></div>
+        <div class="modal-foot fg-span-2">
+          <button type="button" class="btn-outline" data-close-modal="productModal">İptal</button>
+          <button type="submit" class="btn-orange" id="pfSubmitBtn">Ürünü Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Alanı -->
+  <div id="adminToastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data_layer.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
